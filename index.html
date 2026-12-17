@@ -405,6 +405,43 @@ body.genz .genzbtn{background:#18C964;color:#04210F}
   .fhint{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* podstrona #mikrotik: poradnik Winbox IPv6 (osobna, nie lekcja) */
+.mtk{--acc:var(--srv);--acc-soft:var(--srv-soft)}
+.mtk p{margin:6px 0}
+.mtk .mtme{background:var(--acc-soft);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.mtk .mtme h2{font-size:18px;margin-bottom:6px}
+.mtk .mtme label{display:flex;align-items:center;gap:12px;font-weight:600;flex-wrap:wrap;margin:8px 0}
+.mtk .mtme input{width:96px;font:600 20px var(--f-mono);padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg)}
+.mtk .mtwarn{color:var(--exam);font-weight:600}
+.mtk .mttoc{display:flex;flex-wrap:wrap;gap:6px}
+.mtk .mttoc button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:5px 10px;font-size:14px}
+.mtk .mttoc button:hover{border-color:var(--acc)}
+.mtk .mtstep{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;scroll-margin-top:80px}
+.mtk .mtnum{width:36px;height:36px;border-radius:50%;background:var(--acc);color:var(--surface);display:grid;place-items:center;font:700 17px var(--f-head)}
+.mtk .mtstep h2{font-size:20px;margin:4px 0 6px}
+.mtk .mtpath{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 8px}
+.mtk .mtpath span{background:var(--acc);color:var(--surface);padding:3px 10px;border-radius:6px;font-size:14px;font-weight:600}
+.mtk .mtpath span.t{background:transparent;color:var(--fg);border:1.5px solid var(--acc)}
+.mtk .mtpath em{font-style:normal;color:var(--muted)}
+.mtk .tbl{margin:6px 0 10px}
+.mtk table{border-collapse:collapse;width:100%;font-size:15px}
+.mtk th,.mtk td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.mtk tr:last-child td{border-bottom:0}
+.mtk th{font-size:13px;color:var(--muted);font-weight:500}
+.mtk td.f{width:38%;font-weight:600}
+.mtk button.cp{border:0;background:var(--acc-soft);color:var(--acc);font:500 14px var(--f-mono);padding:3px 8px;border-radius:5px;text-align:left;overflow-wrap:anywhere;min-height:28px}
+.mtk button.cp:hover{outline:1.5px solid var(--acc)}
+.mtk button.cp.ok{background:var(--ok-soft);color:var(--ok)}
+.mtk .box{display:inline-block;padding:2px 8px;border-radius:5px;font-size:14px;font-weight:600}
+.mtk .box.y{background:var(--ok-soft);color:var(--ok)}
+.mtk .box.n{background:var(--exam-soft);color:var(--exam)}
+.mtk .mtnote{background:var(--warn-soft);border-left:4px solid var(--warn);padding:10px 14px;border-radius:6px;margin:10px 0 4px}
+.mtk .mtok{color:var(--muted);font-size:14px;margin:8px 0 0}
+.mtk .mtcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.mtk .mtcards>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.mtk .mtcards h3{font-size:16px;margin-bottom:4px}
+.mtk code{background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+@media(max-width:560px){.mtk .mtstep{grid-template-columns:minmax(0,1fr)}.mtk td.f{width:auto}}
 </style>
 
 <header class="top">
@@ -2840,6 +2877,7 @@ function renderSide(cur){
   $('#side').innerHTML =
     '<div class="navgrp"><a href="#start" class="'+(cur==='start'?'on':'')+'">Start</a><a href="#egzamin" class="ex '+(cur==='egzamin'?'on':'')+'">Próbny egzamin</a></div>'+
     grp('ws')+grp('w11')+grp('lx')+grp('hw')+
+    '<div class="navgrp"><h4>Osobne poradniki</h4><a href="#mikrotik" class="'+(cur==='mikrotik'?'on':'')+'">MikroTik: IPv6 dla Windows 11</a></div>'+
     '<div class="navgrp"><h4>Narzędzia</h4><a href="#testy" class="'+(cur==='testy'?'on':'')+'">Testy INF.02 / EE.08</a><a href="#test" class="'+(cur==='test'?'on':'')+'">Szybki test</a><a href="#fiszki" class="'+(cur==='fiszki'?'on':'')+'">Fiszki do zapamiętania</a><a href="#bledy" class="'+(cur==='bledy'?'on':'')+'">Błędy i scenariusze</a><a href="#gpo" class="'+(cur==='gpo'?'on':'')+'">Zasady grupy A–Z</a><a href="#sciaga" class="'+(cur==='sciaga'?'on':'')+'">Ściąga poleceń</a><a href="#podsieci" class="'+(cur==='podsieci'?'on':'')+'">Kalkulator podsieci</a></div>';
 }
 
@@ -2856,7 +2894,7 @@ function home(){
    '<div class="how"><div><b><span class="ui">Przycisk</span></b>to klikasz</div><div><b><span class="val">tekst</span></b>to wpisujesz</div><div><b>▶ Krok po kroku</b>jeden krok na ekran</div><div><b><span class="rs">⟳ RESTART</span></b>tu uruchom ponownie</div><div><b><span class="wt">⏳ CZEKAJ</span></b>nic nie klikaj, czekaj</div></div>'+'<section class="order"><h2>Kolejność na egzaminie: co kiedy</h2>'+'<div class="row"><b>1. Serwer</b><span>Nazwa <span class="ar">›</span> <span class="rs">⟳ RESTART</span> <span class="ar">›</span> stały IP, DNS na siebie <span class="ar">›</span> rola AD DS <span class="ar">›</span> flaga: podwyższ <span class="ar">›</span> <span class="rs">⟳ RESTART</span></span></div>'+'<div class="row"><b>2. Serwer</b><span>OU <span class="ar">›</span> grupy <span class="ar">›</span> użytkownicy <span class="ar">›</span> dodaj do grup <span class="ar">›</span> hasła (Default Domain Policy) <span class="ar">›</span> DHCP / DNS</span></div>'+'<div class="row"><b>3. Serwer</b><span>Foldery i udziały <span class="ar">›</span> profile / dysk domowy <span class="ar">›</span> GPO <span class="ar">›</span> reszta (WWW, FTP, drukarka, kopia)</span></div>'+'<div class="row"><b>4. Klient</b><span>IP i DNS = serwer <span class="ar">›</span> nazwa + domena <span class="ar">›</span> <span class="rs">⟳ RESTART</span> <span class="ar">›</span> zaloguj kontem z domeny <span class="ar">›</span> <span class="val">gpupdate /force</span></span></div>'+'<div class="row"><b>5. Na koniec</b><span>Sprawdź wszystko z arkusza po kolei. GPO komputera = <span class="rs">⟳ RESTART</span> klienta, GPO użytkownika = wyloguj i zaloguj</span></div>'+'</section>'+
    '<a class="examcta" href="#egzamin"><div><b>Próbny egzamin</b><span>Odhaczaj, co już umiesz zrobić · '+mockDone.size+' / '+MOCK.reduce((s,m)=>s+m.items.length,0)+'</span></div><i>Start →</i></a>'+
    '<div class="courses">'+card('ws')+card('w11')+card('lx')+card('hw')+'</div>'+
-   '<div class="tools"><a class="tool" href="#fiszki"><b>🧠 Fiszki</b><span>Pytanie → odpowiedź. Najłatwiej zapamiętać</span></a><a class="tool" href="#bledy"><b>⚠️ Błędy i scenariusze</b><span>Na serwerze działa, na kliencie nie? Sprawdzaj po kolei</span></a><a class="tool" href="#gpo"><b>📜 Zasady grupy A–Z</b><span>Każde ustawienie GPO z pełną ścieżką</span></a><a class="tool" href="#testy"><b>📝 Testy INF.02 / EE.08</b><span>40 pytań w 60 min jak na egzaminie, losowe pytanie, testy z działów · 188 pytań</span></a><a class="tool" href="#test"><b>Szybki test</b><span>10 pytań, klikasz odpowiedź'+(best()!==null?' · najlepiej '+best()+'/10':'')+'</span></a><a class="tool" href="#sciaga"><b>Ściąga poleceń</b><span>Win+R i Terminal Linuksa</span></a><a class="tool" href="#podsieci"><b>Kalkulator podsieci</b><span>Wpisz adres, dostaniesz maskę i zakres</span></a></div>'+
+   '<div class="tools"><a class="tool" href="#mikrotik"><b>📡 MikroTik: IPv6 dla Windows 11</b><span>Osobny poradnik do Winboxa, z numerem stanowiska dla całej klasy</span></a><a class="tool" href="#fiszki"><b>🧠 Fiszki</b><span>Pytanie → odpowiedź. Najłatwiej zapamiętać</span></a><a class="tool" href="#bledy"><b>⚠️ Błędy i scenariusze</b><span>Na serwerze działa, na kliencie nie? Sprawdzaj po kolei</span></a><a class="tool" href="#gpo"><b>📜 Zasady grupy A–Z</b><span>Każde ustawienie GPO z pełną ścieżką</span></a><a class="tool" href="#testy"><b>📝 Testy INF.02 / EE.08</b><span>40 pytań w 60 min jak na egzaminie, losowe pytanie, testy z działów · 188 pytań</span></a><a class="tool" href="#test"><b>Szybki test</b><span>10 pytań, klikasz odpowiedź'+(best()!==null?' · najlepiej '+best()+'/10':'')+'</span></a><a class="tool" href="#sciaga"><b>Ściąga poleceń</b><span>Win+R i Terminal Linuksa</span></a><a class="tool" href="#podsieci"><b>Kalkulator podsieci</b><span>Wpisz adres, dostaniesz maskę i zakres</span></a></div>'+
   '</div>';
 }
 
@@ -3291,7 +3329,7 @@ function subnet(){
 
 /* szukanie */
 const SOISK = [["Instalacja systemu operacyjnego Windows 2003 Server", ["ws-instalacja"]], ["Active Directory", ["ws-ad", "ws-uzytkownicy"]], ["Dodanie ról do serwera", ["ws-ad", "ws-dhcp"]], ["Instalacja Active Directory i serwera DNS", ["ws-ad", "ws-dns"]], ["Dodanie komputera do domeny", ["w11-domena"]], ["Zarządzanie kontami użytkowników w domenie", ["ws-uzytkownicy", "ws-kopiowanie"]], ["Zarządzanie profilami użytkowników", ["ws-profile"]], ["Zabezpieczenia uwierzytelnienia w domenie", ["ws-hasla"]], ["Instalacja Microsoft Group Policy Management Console (GPMC)", ["ws-gpo", "gpo"]], ["Skrypty w zasadach grupy", ["ws-skrypt"]], ["Tworzenie dodatkowego kontrolera domeny", ["ws-ad"]], ["Instalowanie pomocniczego serwera DNS", ["ws-dns"]], ["Zarządzanie serwerem DHCP", ["ws-dhcp"]], ["Instalowanie dodatkowego serwera DHCP", ["ws-dhcp"]], ["Kopia zapasowa", ["ws-kopie", "w11-naprawa"]], ["Serwer plików w Windows 2003 Server", ["ws-udzialy", "ws-fsrm"]], ["Serwer aplikacji w Windows 2003 Server", ["ws-iis"]], ["Drukowanie internetowe", ["ws-druk"]], ["Serwer wydruku w Windows 2003 Server", ["ws-druk"]], ["Narzędzia administracyjne", ["sciaga"]], ["Pulpit zdalny dla administracji", ["w11-zdalnie"]], ["Serwer terminali", ["w11-zdalnie"]], ["Routing i dostęp zdalny", ["ws-routing"]], ["Instalacja i konfiguracja serwera WWW", ["ws-iis"]], ["Instalacja i konfiguracja serwera FTP", ["ws-iis"]], ["Ćwiczenia z Windows Server", ["egzamin"]], ["Instalacja systemu operacyjnego Windows Server 2008", ["ws-instalacja"]], ["Instalacja Active Directory i serwera DNS w Windows Server 2008", ["ws-ad", "ws-dns"]], ["Dodanie komputera z Windows 7 do domeny Server Windows 2008", ["w11-domena"]], ["Instalacja serwera DHCP w Windows Server 2008", ["ws-dhcp"]], ["Konfiguracja i administrowanie serwerem DHCP w Windows Server 2008", ["ws-dhcp"]], ["Kopia zapasowa systemu Windows Server", ["ws-kopie"]], ["Instalacja i konfiguracja serwera WWW w Windows Server 2008", ["ws-iis"]], ["Instalacja i konfiguracja serwera FTP w Windows Server 2008", ["ws-iis"]], ["Windows Server 2008 - routing i dostęp zdalny (RRAS)", ["ws-routing"]], ["Windows Server 2016 - konfigurowanie interfejsu sieciowego", ["ws-instalacja"]], ["Windows Server 2016 - instalowanie i konfigurowanie usług domenowych Active Directory", ["ws-ad"]], ["Windows Server 2016 - dodanie komputera z Windows 10 do domeny", ["w11-domena"]], ["Windows Server 2016 - zarządzanie kontami użytkowników w domenie", ["ws-uzytkownicy", "ws-kopiowanie", "ws-delegowanie"]], ["Windows Server 2016 - profil mobilny i folder macierzysty", ["ws-profile"]], ["Windows Server 2016 - zarządzanie zasadami grupy", ["ws-gpo", "ws-hasla", "ws-przekierowanie", "ws-mapgpo", "gpo"]], ["Windows Server 2016 - pulpit zdalny", ["w11-zdalnie"]], ["Windows Server 2016 - instalowanie serwera DHCP", ["ws-dhcp"]], ["Windows Server 2016 - konfigurowanie i administrowanie serwerem DHCP", ["ws-dhcp"]], ["Windows Server 2016 - kopia zapasowa systemu Windows Server", ["ws-kopie"]], ["Windows Server 2016 - instalowanie serwera WWW i FTP (IIS)", ["ws-iis"]], ["Windows Server 2016 - konfigurowanie serwera WWW i FTP (IIS)", ["ws-iis"]], ["Windows Server 2016 - konfigurowanie serwera DNS", ["ws-dns"]], ["Testowanie systemu DNS", ["ws-dns", "bledy"]], ["Windows Server 2022 - instalacja systemu Windows Server 2022 w VirtualBox", ["ws-instalacja"]], ["Windows Server 2022 - instalacja usług domenowych i podniesienie do roli kontrolera domeny", ["ws-ad"]], ["Windows Server 2022 - dodanie komputera do domeny", ["w11-domena"]], ["Instalacja i aktualizacja sterowników", ["w11-aktualizacje"]], ["NTFS", ["ws-udzialy"]], ["Kompresja danych na partycjach NTFS", ["w11-dyski"]], ["Szyfrowanie danych przy użyciu EFS (Encrypting File System)", ["w11-bitlocker"]], ["Przydziały dyskowe", ["ws-udzialy", "ws-fsrm"]], ["Windows 10 - Przydziały dyskowe", ["ws-udzialy", "ws-fsrm"]], ["Uprawnienia NTFS do folderów i plików", ["ws-udzialy", "w11-udostepnianie"]], ["Zarządzanie lokalnymi kontami użytkowników", ["w11-konta"]], ["Zarządzanie dyskami", ["w11-dyski", "ws-raid"]], ["Windows 10 - Zarządzanie dyskami i napędami (PDF)", ["w11-dyski", "ws-raid"]], ["Windows 10 - Zarządzanie dyskami", ["w11-dyski", "ws-raid"]], ["Inspekcja zabezpieczeń", ["w11-secpol"]], ["Automatyczny start aplikacji", ["w11-zadania"]], ["Pliki i foldery offline", ["w11-udostepnianie"]], ["Aktualizowanie systemu Windows", ["w11-aktualizacje"]], ["Praca w wierszu poleceń CMD", ["sciaga"]], ["Zarządzanie dyskami DISKPART", ["w11-dyski", "sciaga"]], ["Zarządzanie użytkownikami poprzez NET USER", ["w11-konta", "sciaga"]], ["Zarządzanie kontami poprzez NET ACCOUNTS", ["w11-secpol", "sciaga"]], ["Zarządzanie kontami poprzez NET LOCALGROUP", ["w11-konta", "sciaga"]], ["Kopia zapasowa w Windows 7", ["w11-naprawa"]], ["Windows 10 - Konsola MMC", ["sciaga"]], ["Windows 10 - punkt przywracania systemu", ["w11-naprawa"]], ["Windows 10 - Kopia zapasowa z historii plików", ["w11-naprawa"]], ["Instalacja karty sieciowej", ["w11-aktualizacje", "w11-siec"]], ["Konfigurowanie połączenia sieciowego w Windows XP", ["w11-siec"]], ["Konfigurowanie połączenia sieciowego w Windows 7", ["w11-siec"]], ["Windows 10 - konfigurowanie sieci", ["w11-siec"]], ["Udostępnianie połączenia internetowego ICS", ["ws-routing"]], ["Zabezpieczanie komputerów w sieci", ["w11-zapora"]], ["Windows 10 - Udostępnianie plików i folderów w sieci", ["w11-udostepnianie", "ws-udzialy"]], ["Udostępnianie plików i folderów w sieci", ["w11-udostepnianie", "ws-udzialy"]], ["Proste udostępnianie plików", ["w11-udostepnianie"]], ["Udziały administracyjne", ["w11-udostepnianie", "ws-udzialy"]], ["Instalacja udostępnionej drukarki", ["w11-drukarka"]], ["Instalacja drukarki i udostępnienie jej w sieci", ["ws-druk", "w11-drukarka"]], ["Windows 10 - Instalacja drukarki i udostępnienie jej w sieci", ["ws-druk", "w11-drukarka"]], ["Instalacja drukarki udostępnionej przez IPP (Internet Printing Protocol)", ["w11-drukarka"]], ["Narzędzia TCP/IP", ["sciaga", "podsieci", "bledy"]], ["Zapora systemu Windows w Windows 7", ["w11-zapora"]], ["Usługa Windows Update nie może wyszukać aktualizacji", ["w11-aktualizacje"]], ["Instalacja systemu operacyjnego Xubuntu", ["lx-start"]], ["Linux Ubuntu - instalacja Ubuntu obok Windows", ["lx-start"]], ["Linux Ubuntu - instalacja Ubuntu Server 22.04 na VirtualBox", ["lx-start"]], ["Linux Ubuntu - instalacja Ubuntu Server", ["lx-start"]], ["Linux Ubuntu - korzystanie z pomocy", ["lx-start", "sciaga"]], ["Linux Ubuntu - operacje na plikach i katalogach", ["lx-prawa", "sciaga"]], ["Linux Ubuntu - operacje na plikach tekstowych", ["lx-samba", "sciaga"]], ["Linux Ubuntu - zarządzanie procesami", ["sciaga"]], ["Linux Ubuntu - nadzorowanie uprawnień do plików i folderów", ["lx-prawa"]], ["Linux Ubuntu - archiwizowanie i kompresowanie", ["lx-cron", "sciaga"]], ["Linux Ubuntu - zarządzanie użytkownikami", ["lx-konta"]], ["Linux Ubuntu - instalacja oprogramowania", ["lx-pakiety"]], ["Linux Ubuntu - znajdowanie plików", ["sciaga"]], ["Linux Ubuntu - zarządzanie dyskami", ["lx-dyski"]], ["Linux Ubuntu - zarządzanie sieciami", ["lx-siec"]], ["Ubuntu Server 20.04 - konfigurowanie sieci poprzez netplan", ["lx-siec"]], ["Ubuntu Serwer - zarządzanie pakietami", ["lx-pakiety"]], ["Linux Ubuntu - Instalacja i konfiguracja serwera Apache2", ["lx-www"]], ["Linux Ubuntu - Samba", ["lx-samba"]], ["Linux Ubuntu - serwer OpenSSH", ["lx-ssh"]], ["Linux Ubuntu - Instalacja i konfiguracja serwera BIND9 w Ubuntu Server 22.04", ["ws-dns"]], ["Linux Ubuntu - Instalacja i konfiguracja serwera FTP w Ubuntu Server 22.04", ["lx-ftp"]], ["Linux Ubuntu - systemctl", ["lx-www", "lx-ssh", "sciaga"]], ["Linux Ubuntu - Instalacja i konfiguracja serwera DHCP w Ubuntu Server 22.04", ["ws-dhcp"]]];
-const PAGES = {sciaga:'Ściąga poleceń', podsieci:'Kalkulator podsieci', bledy:'Błędy i scenariusze', egzamin:'Próbny egzamin', gpo:'Zasady grupy A–Z'};
+const PAGES = {mikrotik:'MikroTik: IPv6 dla Windows 11', sciaga:'Ściąga poleceń', podsieci:'Kalkulator podsieci', bledy:'Błędy i scenariusze', egzamin:'Próbny egzamin', gpo:'Zasady grupy A–Z'};
 const nz = s => String(s).toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'');
 const toks = s => nz(s).split(/[^a-z0-9]+/).filter(Boolean);
 const SOISK_N = SOISK.map(([t,ids])=>({t, ids, n:' '+toks(t).join(' ')+' '}));
@@ -3322,6 +3360,111 @@ function search(q){
   return h+'</div>';
 }
 
+/* ---------- podstrona #mikrotik: Winbox, IPv6 i internet dla Windows 11 (osobny poradnik, nie lekcja) ---------- */
+let mtN = (()=>{ const v = +load('ka-mt-n','0'); return v>=1 && v<=99 ? v : 0; })();
+const mtE = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mtData(n){
+  const N = n || 1, ID = 'MikroTik-'+N, W = 'fd00:1::'+(100+N);
+  const FW = (proto,port) => [['Chain','input'],['Protocol',proto],['Dst. Port',port],['In. Interface','ether1'],['Action (zakładka Action)','drop']];
+  return {ID, W, steps:[
+ {t:'Ustaw karty sieciowe w VirtualBox',p:'Zrób to przy wyłączonych maszynach: Ustawienia maszyny → Sieć.',
+  tbl:[['MikroTik, karta 1','Mostkowana karta sieciowa (karta hosta)','→ ether1, wyjście do sieci szkolnej, wspólnej dla całej klasy'],['MikroTik, karta 2','Sieć wewnętrzna: intnet','→ ether2, LAN; Zaawansowane → Tryb nasłuchiwania: Zezwalaj wszystkim (karta jest w mostku)'],['Windows 11, karta 1','Sieć wewnętrzna: intnet','ta sama nazwa co wyżej']],head:['Maszyna','Podłączona do','Uwagi'],
+  note:'Kilka osób na jednej sieci: jeśli maszyny są importowane z tego samego pliku .ova albo sklonowane, przy imporcie wybierz „Wygeneruj nowe adresy MAC wszystkich kart sieciowych”. Dwa routery z tym samym MAC-iem na karcie mostkowanej psują sieć obu osobom.'},
+ {t:'Połącz się Winboxem ze SWOIM routerem',p:'W klasie zakładka Neighbors w Winboxie pokazuje routery wszystkich osób. Swój poznasz po adresie MAC karty 1. Odczytaj go w VirtualBoxie:',
+  path:['Ustawienia maszyny MikroTik','Sieć','tab:Karta 1','Zaawansowane'],fields:[['Adres MAC','np. 080027A1B2C3, czyli w Winboxie 08:00:27:A1:B2:C3',0]],
+  more:[{p:'W Winboxie, w zakładce Neighbors, kliknij wiersz z tym MAC-iem, wpisz login admin i swoje hasło, kliknij Connect. Przy pierwszym logowaniu RouterOS każe ustawić nowe hasło. Potem od razu nadaj routerowi swoją nazwę, żeby wyróżniał się na liście:',path:['System','Identity'],fields:[['Identity',ID]]}],
+  note:'Łączenie przez adres MAC działa nawet wtedy, gdy zepsujesz adresy IP. Zanim cokolwiek zmienisz, sprawdź na pasku tytułu Winboxa, że to router '+ID+', a nie kolegi.'},
+ {t:'Popraw adres MAC mostka, bo bez tego Windows nie ma łączności',p:'Mostek bridgeLocal z konfiguracji domyślnej używa MAC-a karty ether1. W VirtualBoxie ramki z Windowsa do tego adresu giną. Najpierw odczytaj MAC karty ether2:',
+  path:['Interfaces','ether2 (dwuklik)','tab:General'],fields:[['MAC Address','odczytaj i zapamiętaj, np. 08:00:27:CF:95:5E',0]],
+  more:[{p:'Potem ustaw go na mostku:',path:['Bridge','tab:Bridge','bridgeLocal (dwuklik)','tab:General'],fields:[['Auto MAC','off'],['Admin. MAC Address','MAC karty ether2',0]]}]},
+ {t:'IPv4 na wyjściu: DHCP i NAT',p:'Zwykle jest już w konfiguracji domyślnej. Sprawdź, a jeśli czegoś brakuje, dodaj przyciskiem +. Każdy router dostanie inny adres IPv4 z sieci szkolnej, więc tu nic się nie gryzie.',
+  path:['IP','DHCP Client','+'],fields:[['Interface','ether1'],['Use Peer DNS','on'],['Add Default Route','yes']],
+  more:[{path:['IP','Firewall','tab:NAT','+'],fields:[['Chain (zakładka General)','srcnat'],['Out. Interface','ether1'],['Action (zakładka Action)','masquerade']]}]},
+ {t:'IPv6 na wyjściu (ether1): adres z numerem stanowiska',p:'Sieć szkolna nie daje IPv6, dlatego wyjście dostaje adres statyczny z bramą. Wszyscy są w tej samej sieci na ether1, więc każdy musi mieć inny adres: '+W+' to adres stanowiska '+N+'.',
+  path:['IPv6','Addresses','+'],fields:[['Address',W+'/64'],['Interface','ether1'],['Advertise','off']],
+  more:[{p:'Trasa domyślna IPv6 (brama jest wspólna dla wszystkich):',path:['IPv6','Routes','+'],fields:[['Dst. Address','::/0'],['Gateway','fd00:1::1']]}],
+  note:'Jeśli adres w IPv6 › Addresses ma flagę I (invalid), ktoś ma ten sam numer stanowiska. Ustalcie numery i zmieńcie adres.'},
+ {t:'IPv6 w sieci LAN (strona Windowsa)',p:'Sieć wewnętrzna intnet jest osobna na każdym komputerze, dlatego adresy w LAN mogą być u wszystkich takie same.',path:['IPv6','Addresses','+'],fields:[['Address','fd00:88::1/64'],['Interface','bridgeLocal'],['Advertise','on']],
+  note:'Jeśli ether2 nie jest w mostku, wszędzie zamiast bridgeLocal wybierz ether2.'},
+ {t:'Pula i serwer DHCPv6',p:'1. Pula adresów dla klientów (fd00:88::100 – fd00:88::1ff):',
+  path:['IPv6','Pool','+'],fields:[['Name','pool6-lan'],['Prefix','fd00:88::100/120'],['Prefix Length','128']],
+  more:[
+   {p:'2. Opcja z adresem DNS dla Windowsa (kod 23 to „serwer DNS”):',path:['IPv6','DHCP Server','tab:Options','+'],fields:[['Name','dns6'],['Code','23'],['Value','0xfd000088000000000000000000000001']]},
+   {p:'3. Sam serwer DHCPv6:',path:['IPv6','DHCP Server','tab:DHCP','+'],fields:[['Name','dhcp6-lan'],['Interface','bridgeLocal'],['Address Pool','pool6-lan'],['Lease Time','00:30:00'],['DHCP Option','dns6']]}]},
+ {t:'Ogłoszenia routera (ND): tylko do LAN, „adres bierz z DHCPv6”',
+  path:['IPv6','ND','tab:Interfaces','+'],fields:[['Interface','bridgeLocal'],['Managed Address Configuration','on'],['Other Configuration','on'],['Advertise DNS','on'],['DNS','fd00:88::1']],
+  more:[{p:'Wyłącz domyślny wiersz all. Inaczej router wysyła ogłoszenia także przez ether1 do sieci szkolnej, a komputery i routery innych osób biorą go za swoją bramę IPv6:',path:['IPv6','ND','tab:Interfaces','wiersz all (zaznacz)','przycisk ✕ (Disable)']},
+   {p:'Wyłącz SLAAC, żeby Windows nie generował sobie drugiego adresu. W zakładce Prefixes jest już wiersz z flagą D (dynamiczny, tworzony z adresu fd00:88::1/64). Nie da się go edytować, więc dodaj własny prefiks statyczny, który go zastąpi:',path:['IPv6','ND','tab:Prefixes','+'],fields:[['Prefix','fd00:88::/64'],['Interface','bridgeLocal'],['On-link','on'],['Autonomous','off']]},
+   {p:'Jeśli wiersz dynamiczny z Autonomous = yes nadal jest na liście, odśwież go: IPv6 › Addresses › fd00:88::1/64 (dwuklik) › odznacz Advertise › Apply › zaznacz Advertise › OK.'}],
+  note:'Jeśli wiersz dla bridgeLocal w zakładce Interfaces już istnieje, otwórz go dwuklikiem, zamiast dodawać nowy. Windows trzyma stary adres SLAAC aż do jego wygaśnięcia, więc po zmianie wyłącz i włącz kartę sieciową w Windowsie.'},
+ {t:'DNS na routerze',path:['IP','DNS'],fields:[['Allow Remote Requests','on']],
+  more:[{p:'Nazwa routera, przydatna jako adres proxy (działa tylko w Twoim LAN, więc u wszystkich może być taka sama):',path:['IP','DNS','przycisk Static','+'],fields:[['Name','router.lan'],['Type','AAAA'],['Address','fd00:88::1']]}]},
+ {t:'Web proxy: internet dla Windowsa bez IPv4',p:'Windows łączy się z routerem po IPv6, a router pobiera strony po IPv4. Bez tego Windows nie ma internetu, bo sieć nie daje IPv6, a RouterOS nie ma NAT64.',
+  path:['IP','Web Proxy','tab:General'],fields:[['Enabled','on'],['Src. Address','::'],['Port','8080']],
+  note:'W IP › Web Proxy › Access NIE dodawaj reguły deny. Blokuje też Windowsa (błąd „Forbidden / access denied”). Dostęp z zewnątrz zamyka krok 11.'},
+ {t:'Zapora: proxy i DNS tylko dla LAN',p:'W sieci szkolnej są routery całej klasy, więc proxy (port 8080) i DNS (port 53) muszą być zamknięte od strony ether1. Inaczej ktoś może przypadkiem ustawić Twój router jako swoje proxy. 1. IPv4, TCP:',
+  path:['IP','Firewall','tab:Filter Rules','+'],fields:FW('6 (tcp)','53,8080'),
+  more:[{p:'2. IPv4, UDP (DNS):',path:['IP','Firewall','tab:Filter Rules','+'],fields:FW('17 (udp)','53')},
+   {p:'3. To samo dla IPv6, TCP:',path:['IPv6','Firewall','tab:Filter Rules','+'],fields:FW('6 (tcp)','53,8080')},
+   {p:'4. IPv6, UDP (DNS):',path:['IPv6','Firewall','tab:Filter Rules','+'],fields:FW('17 (udp)','53')}],
+  note:'Z konfiguracją domyślną (reguły defconf) ruch z ether1 jest już blokowany regułą „drop all not coming from LAN”. Te reguły to dodatkowe zabezpieczenie, a bez konfiguracji domyślnej są konieczne.'},
+ {t:'Windows 11: wyłącz IPv4 i ustaw proxy',win:1,p:'1. Panel sterowania → Centrum sieci i udostępniania → Zmień ustawienia karty sieciowej → Ethernet → Właściwości: odznacz Protokół internetowy w wersji 4, zostaw zaznaczoną wersję 6 (ustawioną na automatycznie).',
+  more:[{p:'2. W wierszu poleceń: ipconfig /renew6, a potem ipconfig /all. Powinien być Adres IPv6 fd00:88::100 i Serwery DNS fd00:88::1.'},
+   {p:'3. Ustawienia → Sieć i Internet → Serwer proxy → Ręczna konfiguracja → Konfiguruj:',fields:[['Użyj serwera proxy','on'],['Adres serwera proxy','[fd00:88::1]'],['Port','8080']]}],
+  note:'Adres wpisz razem z nawiasami kwadratowymi. Jeśli Windows go nie przyjmie, wpisz router.lan. Proxy to zawsze Twój router z LAN, nigdy adres '+W+' ani adres kolegi. Po zapisaniu odśwież przeglądarkę (Ctrl+F5).'}
+  ]};
+}
+function mtVal(v,copy){
+  if(v==='on') return '<span class="box y">zaznacz ☑</span>';
+  if(v==='off') return '<span class="box n">odznacz ☐</span>';
+  return copy===0 ? mtE(v) : '<button class="cp" type="button" data-t="'+mtE(v)+'" title="Kliknij, aby skopiować">'+mtE(v)+'</button>';
+}
+const mtPath = p => p ? '<div class="mtpath">'+p.map(x=>x.startsWith('tab:')?'<span class="t">zakładka '+mtE(x.slice(4))+'</span>':'<span>'+mtE(x)+'</span>').join('<em>›</em>')+'</div>' : '';
+const mtFlds = f => f ? '<div class="tbl"><table><thead><tr><th>Pole</th><th>Wpisz / ustaw</th></tr></thead><tbody>'+f.map(([a,b,c])=>'<tr><td class="f">'+mtE(a)+'</td><td>'+mtVal(b,c)+'</td></tr>').join('')+'</tbody></table></div>' : '';
+const mtTbl = s => s.tbl ? '<div class="tbl"><table><thead><tr>'+s.head.map(h=>'<th>'+mtE(h)+'</th>').join('')+'</tr></thead><tbody>'+s.tbl.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i?'':' class="f"')+'>'+mtE(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>' : '';
+const mtBlock = b => (b.p?'<p>'+mtE(b.p)+'</p>':'')+mtPath(b.path)+mtFlds(b.fields);
+function mtMe(){
+  const d = mtData(mtN);
+  return '<div class="tbl"><table><tbody>'+
+    '<tr><td class="f">Nazwa routera (Identity)</td><td>'+mtVal(d.ID)+'</td></tr>'+
+    '<tr><td class="f">IPv6 na ether1 (inny u każdego)</td><td>'+mtVal(d.W+'/64')+'</td></tr>'+
+    '<tr><td class="f">Router w LAN (taki sam u wszystkich)</td><td>'+mtVal('fd00:88::1')+'</td></tr>'+
+    '<tr><td class="f">Proxy dla Windowsa</td><td>'+mtVal('[fd00:88::1]:8080',0)+'</td></tr></tbody></table></div>';
+}
+function mtBody(){
+  const d = mtData(mtN);
+  const steps = d.steps.map((s,i)=>'<section class="mtstep" id="mt-s'+(i+1)+'"><div class="mtnum">'+(i+1)+'</div><div><h2>'+mtE(s.t)+'</h2>'+mtBlock(s)+mtTbl(s)+(s.more||[]).map(mtBlock).join('')+
+    (s.note?'<div class="mtnote">'+mtE(s.note)+'</div>':'')+((s.path||(s.more||[]).some(b=>b.path))&&!s.win?'<p class="mtok">W każdym oknie, które otworzysz, kliknij na koniec OK.</p>':'')+'</div></section>').join('');
+  const check = '<section class="mtstep" id="mt-s13" style="display:block"><h2>Sprawdzenie i typowe problemy</h2><div class="mtcards">'+[
+    ['Windows dostał adres?','<b>IPv6 › DHCP Server ›</b> zakładka <b>Bindings</b>: jest adres <code>fd00:88::100</code> ze statusem <i>bound</i>.'],
+    ['Ruch idzie przez proxy?','<b>IP › Web Proxy ›</b> przycisk <b>Connections</b>: widać adres Windowsa <code>fd00:88::…</code> i serwery w internecie.'],
+    ['W Neighbors jest kilka MikroTików','To routery innych osób. Łącz się tylko z tym, który ma MAC Twojej karty 1 albo nazwę <code>'+mtE(d.ID)+'</code>.'],
+    ['Adres na ether1 ma flagę I','Ktoś ma ten sam numer stanowiska i ten sam adres <code>'+mtE(d.W)+'</code>. Zmieńcie numery.'],
+    ['Windows ma bramę IPv6 cudzego routera','Ktoś nie wyłączył wiersza <b>all</b> w <b>IPv6 › ND</b> (krok 8). Wyłącz go u siebie i poproś o to resztę.'],
+    ['„Forbidden / access denied”','W <b>IP › Web Proxy › Access</b> jest reguła <i>deny</i>. Usuń ją, bo blokuje też Windowsa. Ochronę daje zapora z kroku 11.'],
+    ['Windows ma adres, ale nic nie działa','Najczęściej brakuje kroku 3 (MAC mostka) albo trybu nasłuchiwania z kroku 1. Sprawdź w <b>IPv6 › Neighbors</b>, czy Windows jest widoczny.'],
+    ['Windows ma dwa adresy fd00:88::…','Drugi adres to SLAAC. Wróć do kroku 8 (prefiks statyczny z odznaczonym <b>Autonomous</b>), a potem wyłącz i włącz kartę sieciową w Windowsie.'],
+    ['Ping do Google nie działa','To normalne: ping nie przechodzi przez proxy. Sprawdzaj przeglądarką albo pinguj router: <code>ping fd00:88::1</code>.']
+  ].map(([h,p])=>'<div><h3>'+h+'</h3><p>'+p+'</p></div>').join('')+'</div></section>';
+  return '<div class="mttoc">'+d.steps.map((s,i)=>'<button type="button" data-mts="mt-s'+(i+1)+'">'+(i+1)+'</button>').join('')+'<button type="button" data-mts="mt-s13">Sprawdzenie</button></div>'+steps+check;
+}
+function mikrotikPage(){
+  return '<div class="wrap mtk">'+
+   '<div class="lhead"><span class="eyebrow">Osobny poradnik · MikroTik RouterOS 7 · Winbox</span><h1>IPv6 i internet dla Windows 11 bez IPv4</h1>'+
+   '<p class="cel">Wszystko wyklikasz w Winboxie. Router ma na wyjściu IPv4 i IPv6, w LAN rozdaje IPv6 przez DHCPv6, a Windows wchodzi do internetu przez proxy na routerze.</p></div>'+
+   '<section class="mtme"><h2>Kilka osób robi to naraz?</h2><p>Wszystkie routery są w tej samej sieci szkolnej (karta mostkowana). Każdy wpisuje tu swój numer stanowiska, a poradnik podstawia adresy, które się nie powtórzą.</p>'+
+   '<label>Numer stanowiska (1–99) <input id="mtN" type="number" min="1" max="99" inputmode="numeric" value="'+(mtN||'')+'" placeholder="np. 7"></label>'+
+   '<p id="mtWarn" class="mtwarn"'+(mtN?' hidden':'')+'>Wpisz swój numer. Do tego czasu poradnik pokazuje adresy stanowiska 1.</p>'+
+   '<div id="mtMe">'+mtMe()+'</div></section>'+
+   '<div id="mtBody" style="display:flex;flex-direction:column;gap:22px">'+mtBody()+'</div></div>';
+}
+function mtSetN(v){
+  const n = Math.floor(+v); mtN = n>=1 && n<=99 ? n : 0; save('ka-mt-n', mtN);
+  const w = $('#mtWarn'); if(w) w.hidden = !!mtN;
+  const m = $('#mtMe'); if(m) m.innerHTML = mtMe();
+  const b = $('#mtBody'); if(b) b.innerHTML = mtBody();
+}
+
 /* router */
 let curLesson = null;
 function route(){
@@ -3338,11 +3481,12 @@ function route(){
   else if(id==='fiszki') html = fiszki();
   else if(id==='sciaga') html = cheat();
   else if(id==='podsieci') html = subnet();
+  else if(id==='mikrotik') html = mikrotikPage();
   else { html = home(); cur='start'; }
   $('#main').innerHTML = html;
   renderSide(cur);
   if(id==='podsieci') $('#calcOut').innerHTML = calcRes();
-  document.title = l ? l.t+' · Konsola Admina' : 'Konsola Admina';
+  document.title = l ? l.t+' · Konsola Admina' : id==='mikrotik' ? 'MikroTik: IPv6 dla Windows 11 · Konsola Admina' : 'Konsola Admina';
   closeMenu();
 }
 function closeMenu(){ $('#side').classList.remove('open'); $('#backdrop').classList.remove('open'); }
@@ -3354,6 +3498,7 @@ $('#menuBtn').addEventListener('click',()=>{ $('#side').classList.add('open'); $
 $('#backdrop').addEventListener('click',closeMenu);
 $('#main').addEventListener('click',e=>{
   if(location.hash==='#testy' && tClick(e)) return;
+  const mts = e.target.closest('[data-mts]'); if(mts){ document.getElementById(mts.dataset.mts)?.scrollIntoView({behavior:'smooth'}); return; }
   const cp = e.target.closest('.copy'); if(cp){ copyText(CODES[+cp.dataset.c], cp); return; }
   const c2 = e.target.closest('.cp'); if(c2){ navigator.clipboard?.writeText(c2.dataset.t).then(()=>flash(c2,'Skopiowano'),()=>{}); return; }
   const fb = e.target.closest('.filter button'); if(fb){ csFilter=fb.dataset.f; $('#main').innerHTML=cheat(); return; }
@@ -3375,7 +3520,7 @@ $('#main').addEventListener('click',e=>{
   if(e.target.closest('#qNext') && Q){ Q.i++; Q.pick=null; if(Q.i>=Q.qs.length){ const b=best(); if(b===null||Q.score>b) save('ka-quiz',Q.score); } $('#main').innerHTML=quiz(); window.scrollTo(0,0); return; }
   if(e.target.closest('#qAgain')){ newQuiz(); $('#main').innerHTML=quiz(); return; }
 });
-$('#main').addEventListener('input',e=>{ if(e.target.id==='fq') $('#fixList').innerHTML = fixList(e.target.value); if(e.target.id==='gq') $('#gpoList').innerHTML = gpoList(e.target.value); });
+$('#main').addEventListener('input',e=>{ if(e.target.id==='mtN'){ mtSetN(e.target.value); return; } if(e.target.id==='fq') $('#fixList').innerHTML = fixList(e.target.value); if(e.target.id==='gq') $('#gpoList').innerHTML = gpoList(e.target.value); });
 $('#main').addEventListener('change',e=>{
   if(e.target.id==='myOn'){ MY.on=e.target.checked; save('ka-my',MY); return; }
   if(e.target.dataset?.my){ MY[e.target.dataset.my]=e.target.value.trim(); save('ka-my',MY); return; }
