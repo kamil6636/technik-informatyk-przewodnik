@@ -446,6 +446,10 @@ body.genz .genzbtn{background:#18C964;color:#04210F}
 .mtk .mtwhy summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:600}
 .mtk .mtwhy[open] summary{margin-bottom:4px}
 .mtk .mtwhy p{font-size:15px}
+.mtk pre.mtscr{background:var(--code-bg);color:var(--code-fg);padding:12px 14px;border-radius:8px;overflow-x:auto;font:12.5px/1.55 var(--f-mono);margin:6px 0 0}
+.mtk .mtsteps{margin:8px 0;padding-left:22px}.mtk .mtsteps li{margin:6px 0}
+.mtk button.cp.mtbig{font:600 16px var(--f-body);padding:10px 18px;background:var(--acc);color:var(--surface)}
+.mtk button.cp.mtbig.ok{background:var(--ok);color:var(--surface)}
 @media(max-width:560px){.mtk .mtstep{grid-template-columns:minmax(0,1fr)}.mtk td.f{width:auto}}
 </style>
 
@@ -3446,6 +3450,46 @@ function mtMe(){
     '<tr><td class="f">Interfejs LAN</td><td>'+mtVal(d.L)+'</td></tr>'+
     '<tr><td class="f">Proxy dla Windowsa</td><td>'+mtVal('[fd00:88::1]:8080',0)+'</td></tr></tbody></table></div>';
 }
+function mtScript(d){
+  const L = d.L, l = [
+    '{',
+    '/system identity set name='+d.ID];
+  if(L==='bridge') l.push('/interface bridge set bridge auto-mac=no admin-mac=[/interface ethernet get ether2 mac-address]');
+  l.push(
+    ':if ([:len [/ip dhcp-client find interface=ether1]]=0) do={ /ip dhcp-client add interface=ether1 }',
+    '/ipv6 address add address='+d.W+'/64 interface=ether1 advertise=no',
+    '/ipv6 route add dst-address=::/0 gateway=fd00:1::1',
+    '/ipv6 address add address=fd00:88::1/64 interface='+L+' advertise=yes',
+    '/ipv6 pool add name=pool6-lan prefix=fd00:88::100/120 prefix-length=128',
+    '/ipv6 dhcp-server option add name=dns6 code=23 value="\'fd00:88::1\'"',
+    '/ipv6 dhcp-server add name=dhcp6-lan interface='+L+' address-pool=pool6-lan lease-time=30m dhcp-option=dns6',
+    ':if ([:len [/ipv6 nd find interface='+L+']]>0) do={ /ipv6 nd set [find interface='+L+'] managed-address-configuration=yes other-configuration=yes advertise-dns=yes dns=fd00:88::1 } else={ /ipv6 nd add interface='+L+' managed-address-configuration=yes other-configuration=yes advertise-dns=yes dns=fd00:88::1 }',
+    '/ipv6 nd set [find default=yes] disabled=yes',
+    '/ipv6 nd prefix add prefix=fd00:88::/64 interface='+L+' on-link=yes autonomous=no',
+    '/ip dns set allow-remote-requests=yes',
+    '/ip dns static add name=router.lan type=AAAA address=fd00:88::1',
+    '/ip proxy set enabled=yes port=8080',
+    '/ip firewall filter add chain=input protocol=tcp dst-port=53,8080 in-interface=ether1 action=drop',
+    '/ip firewall filter add chain=input protocol=udp dst-port=53 in-interface=ether1 action=drop',
+    '/ipv6 firewall filter add chain=input protocol=tcp dst-port=53,8080 in-interface=ether1 action=drop',
+    '/ipv6 firewall filter add chain=input protocol=udp dst-port=53 in-interface=ether1 action=drop',
+    ':put "Gotowe"',
+    '}');
+  return l.join('\n');
+}
+function mtScriptBox(d){
+  const sc = mtScript(d);
+  return '<section class="mtstep" id="mt-skrypt" style="display:block"><h2>⚡ Szybko: kroki 3–11 jednym skryptem</h2>'+
+   '<p>Skrypt ma już Twój numer ('+mtE(d.ID)+') i interfejs LAN ('+mtE(d.L)+'). Najpierw zrób kroki 1 i 2, potem:</p>'+
+   '<ol class="mtsteps">'+
+   '<li><button class="cp mtbig" type="button" data-t="'+mtE(sc)+'">📋 Kopiuj skrypt</button></li>'+
+   '<li>W Winboxie, w menu po lewej, kliknij <span class="ui">New Terminal</span>.</li>'+
+   '<li>Kliknij w czarne okno terminala i wklej: <kbd>Ctrl</kbd>+<kbd>V</kbd> (albo prawy przycisk myszy › <span class="ui">Paste</span>).</li>'+
+   '<li>Naciśnij <kbd>Enter</kbd>. Na końcu ma się pokazać <code>Gotowe</code>.</li>'+
+   '<li>Zrób krok 12 (Windows).</li></ol>'+
+   '<div class="mtnote">Wklej tylko raz, na routerze bez tej konfiguracji. Drugie wklejenie zdubluje wpisy. Błąd zamiast „Gotowe”? Zrób kroki ręcznie poniżej.</div>'+
+   '<details class="mtwhy"><summary>Pokaż skrypt</summary><pre class="mtscr">'+mtE(sc)+'</pre></details></section>';
+}
 function mtBody(){
   const d = mtData(mtN, mtBr);
   const det = (sum,html) => '<details class="mtwhy"><summary>'+sum+'</summary>'+html+'</details>';
@@ -3466,7 +3510,7 @@ function mtBody(){
     ['Brama IPv6 cudzego routera','Ktoś nie wyłączył wiersza all (krok 8).'],
     ['„Brak internetu” na ikonie, ping nie działa','To normalne przy proxy. Sprawdzaj przeglądarką.']
   ].map(([h,p])=>'<div><h3>'+h+'</h3><p>'+p+'</p></div>').join('')+'</div></section>';
-  return '<div class="mttoc">'+d.steps.map((s,i)=>'<button type="button" data-mts="mt-s'+(i+1)+'">'+(i+1)+'</button>').join('')+'<button type="button" data-mts="mt-s13">Nie działa?</button></div>'+steps+check;
+  return mtScriptBox(d)+'<div class="mttoc">'+d.steps.map((s,i)=>'<button type="button" data-mts="mt-s'+(i+1)+'">'+(i+1)+'</button>').join('')+'<button type="button" data-mts="mt-s13">Nie działa?</button></div>'+steps+check;
 }
 function mikrotikPage(){
   return '<div class="wrap mtk">'+
