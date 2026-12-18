@@ -3454,7 +3454,7 @@ function mtScript(d){
   const L = d.L, l = [
     '{',
     '/system identity set name='+d.ID];
-  if(L==='bridge') l.push('/interface bridge set bridge auto-mac=no admin-mac=[/interface ethernet get ether2 mac-address]');
+  if(L==='bridge') l.push('/interface bridge set [find] auto-mac=no admin-mac=[/interface ethernet get ether2 mac-address]');
   l.push(
     ':if ([:len [/ip dhcp-client find interface=ether1]]=0) do={ /ip dhcp-client add interface=ether1 }',
     '/ipv6 address add address='+d.W+'/64 interface=ether1 advertise=no',
@@ -3464,10 +3464,10 @@ function mtScript(d){
     '/ipv6 dhcp-server option add name=dns6 code=23 value="\'fd00:88::1\'"',
     '/ipv6 dhcp-server add name=dhcp6-lan interface='+L+' address-pool=pool6-lan lease-time=30m dhcp-option=dns6',
     ':if ([:len [/ipv6 nd find interface='+L+']]>0) do={ /ipv6 nd set [find interface='+L+'] managed-address-configuration=yes other-configuration=yes advertise-dns=yes dns=fd00:88::1 } else={ /ipv6 nd add interface='+L+' managed-address-configuration=yes other-configuration=yes advertise-dns=yes dns=fd00:88::1 }',
-    '/ipv6 nd set [find default=yes] disabled=yes',
-    '/ipv6 nd prefix add prefix=fd00:88::/64 interface='+L+' on-link=yes autonomous=no',
+    ':do { /ipv6 nd set [find default=yes] disabled=yes } on-error={ :put "UWAGA: wylacz recznie wiersz all w IPv6 > ND (krok 8)" }',
+    ':do { /ipv6 nd prefix add prefix=fd00:88::/64 interface='+L+' on-link=yes autonomous=no } on-error={ :put "UWAGA: dodaj recznie prefiks w IPv6 > ND > Prefixes (krok 8)" }',
     '/ip dns set allow-remote-requests=yes',
-    '/ip dns static add name=router.lan type=AAAA address=fd00:88::1',
+    ':do { /ip dns static add name=router.lan type=AAAA address=fd00:88::1 } on-error={ :put "router.lan juz jest, pomijam" }',
     '/ip proxy set enabled=yes port=8080',
     '/ip firewall filter add chain=input protocol=tcp dst-port=53,8080 in-interface=ether1 action=drop',
     '/ip firewall filter add chain=input protocol=udp dst-port=53 in-interface=ether1 action=drop',
@@ -3479,6 +3479,8 @@ function mtScript(d){
 }
 function mtScriptBox(d){
   const sc = mtScript(d);
+  const chk = ['/system identity print','/ipv6 address print','/ipv6 dhcp-server print','/ipv6 nd print','/ipv6 nd prefix print','/ip proxy print'].join('\n');
+  const chg = ['/system identity set name='+d.ID,'/ipv6 address set [find interface=ether1 dynamic=no] address='+d.W+'/64'].join('\n');
   return '<section class="mtstep" id="mt-skrypt" style="display:block"><h2>⚡ Szybko: kroki 3–11 jednym skryptem</h2>'+
    '<p>Skrypt ma już Twój numer ('+mtE(d.ID)+') i interfejs LAN ('+mtE(d.L)+'). Najpierw zrób kroki 1 i 2, potem:</p>'+
    '<ol class="mtsteps">'+
@@ -3488,7 +3490,22 @@ function mtScriptBox(d){
    '<li>Naciśnij <kbd>Enter</kbd>. Na końcu ma się pokazać <code>Gotowe</code>.</li>'+
    '<li>Zrób krok 12 (Windows).</li></ol>'+
    '<div class="mtnote">Wklej tylko raz, na routerze bez tej konfiguracji. Drugie wklejenie zdubluje wpisy. Błąd zamiast „Gotowe”? Zrób kroki ręcznie poniżej.</div>'+
-   '<details class="mtwhy"><summary>Pokaż skrypt</summary><pre class="mtscr">'+mtE(sc)+'</pre></details></section>';
+   '<details class="mtwhy"><summary>Pokaż skrypt</summary><pre class="mtscr">'+mtE(sc)+'</pre></details>'+
+   '<h3 style="margin-top:16px;font-size:17px">✅ Sprawdź, czy zadziałało</h3>'+
+   '<p>Wklej do terminala i porównaj z tabelą:</p>'+
+   '<p><button class="cp mtbig" type="button" data-t="'+mtE(chk)+'">📋 Kopiuj sprawdzenie</button></p>'+
+   '<div class="tbl"><table><thead><tr><th>Polecenie</th><th>Ma być</th></tr></thead><tbody>'+
+   '<tr><td class="f">identity</td><td><code>name: '+mtE(d.ID)+'</code></td></tr>'+
+   '<tr><td class="f">ipv6 address</td><td><code>'+mtE(d.W)+'/64</code> na ether1 i <code>fd00:88::1/64</code> na '+mtE(d.L)+'</td></tr>'+
+   '<tr><td class="f">dhcp-server</td><td><code>dhcp6-lan</code> na '+mtE(d.L)+', pool6-lan</td></tr>'+
+   '<tr><td class="f">nd</td><td>wiersz '+mtE(d.L)+' z managed i other = yes, wiersz all z flagą X</td></tr>'+
+   '<tr><td class="f">nd prefix</td><td><code>fd00:88::/64</code>, autonomous = no</td></tr>'+
+   '<tr><td class="f">proxy</td><td><code>enabled: yes</code>, <code>port: 8080</code></td></tr></tbody></table></div>'+
+   '<h3 style="margin-top:16px;font-size:17px">🔁 Zmiana stanowiska</h3>'+
+   '<p>Wpisz nowy numer na górze strony, skopiuj i wklej do terminala. W Windowsie nic nie zmieniasz: adres routera w LAN i proxy są takie same na każdym stanowisku.</p>'+
+   '<p><button class="cp mtbig" type="button" data-t="'+mtE(chg)+'">📋 Kopiuj zmianę na '+mtE(d.ID)+'</button></p>'+
+   '<pre class="mtscr">'+mtE(chg)+'</pre>'+
+   '<p class="mtok">Inny komputer? W VirtualBoxie w Karcie 1 wybierz kartę sieciową tego komputera.</p></section>';
 }
 function mtBody(){
   const d = mtData(mtN, mtBr);
