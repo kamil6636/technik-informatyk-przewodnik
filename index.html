@@ -450,6 +450,10 @@ body.genz .genzbtn{background:#18C964;color:#04210F}
 .mtk .mtsteps{margin:8px 0;padding-left:22px}.mtk .mtsteps li{margin:6px 0}
 .mtk button.cp.mtbig{font:600 16px var(--f-body);padding:10px 18px;background:var(--acc);color:var(--surface)}
 .mtk button.cp.mtbig.ok{background:var(--ok);color:var(--surface)}
+.mtk .mth{font-size:17px;margin:14px 0 4px}
+.mtk .box.w{background:var(--surface-2);color:var(--muted);font-size:12px;padding:1px 6px;vertical-align:1px}
+.mtk button.mtlink{border:0;background:none;padding:0;color:var(--acc);text-decoration:underline;font:inherit}
+.mtk .mtsteps .tbl{margin-top:8px}
 @media(max-width:560px){.mtk .mtstep{grid-template-columns:minmax(0,1fr)}.mtk td.f{width:auto}}
 </style>
 
@@ -3369,165 +3373,173 @@ function search(q){
   return h+'</div>';
 }
 
-/* ---------- podstrona #mikrotik: Winbox, IPv6 i internet dla Windows 11 (osobny poradnik, nie lekcja) ---------- */
+/* ---------- podstrona #mikrotik: Winbox, IPv6 i internet dla Windows 11 (osobny poradnik, nie lekcja). Bez mostka: LAN = ether2 ---------- */
 let mtN = (()=>{ const v = +load('ka-mt-n','0'); return v>=1 && v<=99 ? v : 0; })();
-let mtBr = load('ka-mt-br','true')!==false;
 const mtE = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function mtData(n, br){
-  const N = n || 1, ID = 'MikroTik-'+N, W = 'fd00:1::'+(100+N), L = br ? 'bridge' : 'ether2';
-  return {ID, W, L, steps:[
+function mtData(n){
+  const N = n || 1, ID = 'MikroTik-'+N, W = 'fd00:1::'+(100+N), L = 'ether2';
+  const C = {
+    s0:[':if (([:len [/interface ethernet find name=ether1]]=0) || ([:len [/interface ethernet find name=ether2]]=0)) do={ :put "BLAD: nie ma ether1 albo ether2 - zobacz na stronie: Cos nie dziala"; :error "STOP" }'],
+    s2:['/system identity set name='+ID],
+    s3:[':if ([:len [/ip dhcp-client find interface=ether1]]=0) do={ /ip dhcp-client add interface=ether1 } else={ /ip dhcp-client enable [find interface=ether1] }'],
+    s4:['/ipv6 address remove [find interface=ether1 dynamic=no]','/ipv6 address add address='+W+'/64 interface=ether1 advertise=no',':if ([:len [/ipv6 route find dst-address="::/0" gateway="fd00:1::1"]]=0) do={ :do { /ipv6 route add dst-address=::/0 gateway=fd00:1::1 } on-error={} }'],
+    s5:[':if ([:len [/ipv6 address find address="fd00:88::1/64"]]=0) do={ /ipv6 address add address=fd00:88::1/64 interface=ether2 advertise=yes } else={ /ipv6 address set [find address="fd00:88::1/64"] interface=ether2 advertise=yes }'],
+    s6:[':if ([:len [/ipv6 pool find name=pool6-lan]]=0) do={ /ipv6 pool add name=pool6-lan prefix=fd00:88::100/120 prefix-length=128 }',
+        ':if ([:len [/ipv6 dhcp-server option find name=dns6]]=0) do={ /ipv6 dhcp-server option add name=dns6 code=23 value="\'fd00:88::1\'" }',
+        ':if ([:len [/ipv6 dhcp-server find name=dhcp6-lan]]=0) do={ /ipv6 dhcp-server add name=dhcp6-lan interface=ether2 address-pool=pool6-lan lease-time=30m dhcp-option=dns6 }'],
+    s7:[':if ([:len [/ipv6 nd find interface=ether2]]>0) do={ /ipv6 nd set [find interface=ether2] managed-address-configuration=yes other-configuration=yes advertise-dns=yes dns=fd00:88::1 disabled=no } else={ /ipv6 nd add interface=ether2 managed-address-configuration=yes other-configuration=yes advertise-dns=yes dns=fd00:88::1 }',
+        ':do { /ipv6 nd set [find default=yes] disabled=yes } on-error={ :put "UWAGA: wylacz recznie wiersz all w IPv6 > ND (krok 7)" }',
+        ':if ([:len [/ipv6 nd prefix find prefix="fd00:88::/64" dynamic=no]]=0) do={ :do { /ipv6 nd prefix add prefix=fd00:88::/64 interface=ether2 on-link=yes autonomous=no } on-error={ :put "UWAGA: dodaj recznie prefiks w IPv6 > ND > Prefixes (krok 7)" } }'],
+    s8:['/ip dns set allow-remote-requests=yes',':if ([:len [/ip dns static find name=router.lan]]=0) do={ /ip dns static add name=router.lan type=AAAA address=fd00:88::1 }'],
+    s9:['/ip proxy set enabled=yes port=8080'],
+    s10:['ip','ipv6'].flatMap(v=>[['tcp','53,8080'],['udp','53']].map(([pr,po])=>':if ([:len [/'+v+' firewall filter find chain=input protocol='+pr+' dst-port="'+po+'" in-interface=ether1 action=drop]]=0) do={ /'+v+' firewall filter add chain=input protocol='+pr+' dst-port='+po+' in-interface=ether1 action=drop }'))
+  };
+  return {ID, W, L, C, steps:[
  {t:'Karty sieciowe w VirtualBox',p:'Przy wyłączonych maszynach: Ustawienia → Sieć.',
-  tbl:[['MikroTik, karta 1','Mostkowana karta sieciowa, przewodowa (nie Wi-Fi)','= ether1, sieć szkolna'],['MikroTik, karta 2','Sieć wewnętrzna: intnet · Zaawansowane → Tryb nasłuchiwania: Zezwalaj wszystkim','= ether2, LAN'],['Windows 11, karta 1','Sieć wewnętrzna: intnet','ta sama nazwa']],head:['Maszyna','Ustaw','To jest'],
+  tbl:[['MikroTik, karta 1','Mostkowana karta sieciowa: karta z kablem (np. enp3s0, nie enp2s0 bez kabla), nie Wi-Fi','= ether1, sieć szkolna'],['MikroTik, karta 2','Sieć wewnętrzna: intnet','= ether2, LAN'],['Windows 11, karta 1','Sieć wewnętrzna: intnet','ta sama nazwa']],head:['Maszyna','Ustaw','To jest'],
   note:'Import z .ova albo klon? Zaznacz „Wygeneruj nowe adresy MAC”.',
-  why:'„Mostkowana karta” w VirtualBoxie to ether1. „bridge” w MikroTiku to coś innego: mostek LAN z ether2. Dwa routery z tym samym MAC-iem psują sieć obu osobom. Przez Wi-Fi Winbox po MAC-u zwykle nie działa.'},
+  why:'Dwa routery z tym samym MAC-iem psują sieć obu osobom. Przez Wi-Fi Winbox po MAC-u zwykle nie działa.'},
  {t:'Zaloguj się do SWOJEGO routera',p:'MAC karty 1 odczytasz w VirtualBoxie:',
   path:['Ustawienia maszyny','Sieć','tab:Karta 1','Zaawansowane'],fields:[['Adres MAC','np. 080027A1B2C3 = w Winboxie 08:00:27:A1:B2:C3',0]],
   more:[{p:'Winbox › Neighbors › Refresh › kliknij ten MAC (nie IP) › login admin, hasło puste › Connect › ustaw nowe hasło. Potem nazwa:',path:['System','Identity'],fields:[['Identity',ID]]}],
   note:'Na pasku Winboxa musi być '+ID+'.',
-  help:{p:'Nie łączy albo routera nie ma na liście? W oknie maszyny w VirtualBoxie zaloguj się jako admin i wpisz:',fields:[['Polecenie 1','/tool mac-server mac-winbox set allowed-interface-list=all'],['Polecenie 2','/ip neighbor discovery-settings set discover-interface-list=all']],after:'Potem ustaw mocne hasło: od teraz każdy w klasie może próbować się zalogować.'},
-  why:'W klasie Neighbors pokazuje routery wszystkich. Adres 0.0.0.0 to brak IPv4, a fe80:: zwykle nie działa w Winboxie. Konfiguracja domyślna wpuszcza Winboxa tylko od strony LAN, a Ty łączysz się przez ether1.'},
- br ? {t:'MAC mostka = MAC ether2',p:'Porównaj MAC Address w Bridge › bridge › General i w Interfaces › ether2. Takie same: pomiń krok. Różne: ustaw na mostku:',
-  path:['Bridge','tab:Bridge','bridge (dwuklik)','tab:General'],fields:[['Auto MAC','off'],['Admin. MAC Address','MAC karty ether2 (pole pojawi się po odznaczeniu Auto MAC)',0]],
-  why:'VirtualBox dostarcza do karty tylko ramki na jej własny MAC. Gdy mostek ma inny MAC, ramki z Windowsa giną.'}
- : {t:'MAC mostka',skip:'Nie masz mostka: pomiń.'},
- {t:'IPv4 na ether1',p:'Zwykle już jest. Sprawdź:',
-  path:['IP','DHCP Client'],fields:[['Interface','ether1'],['Use Peer DNS','on'],['Add Default Route','sel:yes']],
-  why:'Router potrzebuje IPv4, żeby proxy pobierało strony z internetu. NAT nie jest potrzebny: Windows nie ma IPv4, strony pobiera sam router.'},
+  help:{p:'Nie łączy? W oknie maszyny w VirtualBoxie zaloguj się jako admin i wpisz:',fields:[['Polecenie','/tool mac-server mac-winbox set allowed-interface-list=all']],after:'Potem ustaw mocne hasło: od teraz każdy w klasie może próbować się zalogować.'},
+  why:'W klasie Neighbors pokazuje routery wszystkich. Adres 0.0.0.0 to brak IPv4, a fe80:: zwykle nie działa w Winboxie.'},
+ {t:'IPv4 na ether1',p:'Na świeżym MikroTiku tego nie ma. Dodaj:',
+  path:['IP','DHCP Client','+'],fields:[['Interface','sel:ether1'],['Use Peer DNS','on'],['Add Default Route','sel:yes']],
+  note:'Po chwili w kolumnie Status ma być bound i adres 192.168.x.x.',
+  why:'Router potrzebuje IPv4, żeby proxy pobierało strony z internetu. Bez tego Windows nie ma internetu. NAT nie jest potrzebny: Windows nie ma IPv4, strony pobiera sam router.'},
  {t:'IPv6 na ether1',p:'Adres z Twoim numerem, u każdego inny:',
-  path:['IPv6','Addresses','+'],fields:[['Address',W+'/64'],['Interface','ether1'],['Advertise','off']],
-  more:[{p:'Trasa, jeśli wymaga jej zadanie:',path:['IPv6','Routes','+'],fields:[['Dst. Address','::/0'],['Gateway','fd00:1::1']]}],
+  path:['IPv6','Addresses','+'],fields:[['Address',W+'/64'],['Interface','sel:ether1'],['Advertise','off']],
+  more:[{p:'Trasa:',path:['IPv6','Routes','+'],fields:[['Dst. Address','::/0'],['Gateway','fd00:1::1']]}],
   note:'Strony ładują się bardzo wolno? Wyłącz tę trasę.',
   why:'Wszyscy są w jednej sieci na ether1, więc ten sam adres u dwóch osób to konflikt. Brama fd00:1::1 w sieci szkolnej nie istnieje. Z trasą IPv6 proxy może najpierw próbować łączyć się ze stronami po IPv6 i czekać.'},
- {t:'IPv6 w LAN',path:['IPv6','Addresses','+'],fields:[['Address','fd00:88::1/64'],['Interface',L],['Advertise','on']],
-  note: br ? 'Wybierz bridge, nie ether2.' : '',
+ {t:'IPv6 w LAN',path:['IPv6','Addresses','+'],fields:[['Address','fd00:88::1/64'],['Interface','sel:'+L],['Advertise','on']],
   why:'Sieć intnet jest osobna na każdym komputerze, więc adresy w LAN mogą być u wszystkich takie same.'},
  {t:'DHCPv6',p:'1. Pula:',
   path:['IPv6','Pool','+'],fields:[['Name','pool6-lan'],['Prefix','fd00:88::100/120'],['Prefix Length','128']],
   more:[
    {p:'2. Opcja DNS:',path:['IPv6','DHCP Server','tab:Options','+'],fields:[['Name','dns6'],['Code','23'],['Value',"'fd00:88::1'"]]},
-   {p:'3. Serwer:',path:['IPv6','DHCP Server','tab:DHCP','+'],fields:[['Name','dhcp6-lan'],['Interface',L],['Address Pool','pool6-lan'],['Lease Time','00:30:00'],['DHCP Option','dns6']]}],
+   {p:'3. Serwer:',path:['IPv6','DHCP Server','tab:DHCP','+'],fields:[['Name','dhcp6-lan'],['Interface','sel:'+L],['Address Pool','sel:pool6-lan'],['Lease Time','00:30:00'],['DHCP Option','sel:dns6']]}],
   note:'Value wpisz razem z apostrofami.',
-  why:'Adres w apostrofach router wysyła jako adres IPv6, bez nich opcja nie działa. Zapis hex 0xfd000088000000000000000000000001 też jest poprawny. Kod 23 to serwer DNS. Windows dostanie jeden adres z zakresu fd00:88::100–1ff.'},
+  why:'Adres w apostrofach router wysyła jako adres IPv6. Kod 23 to serwer DNS. Windows dostanie jeden adres z zakresu fd00:88::100–1ff.'},
  {t:'Ogłoszenia routera (ND)',p:'1. Wiersz dla LAN:',
-  path:['IPv6','ND','tab:Interfaces','+'],fields:[['Interface',L],['Managed Address Configuration','on'],['Other Configuration','on'],['Advertise DNS','sel:yes'],['DNS','fd00:88::1']],
+  path:['IPv6','ND','tab:Interfaces','+'],fields:[['Interface','sel:'+L],['Managed Address Configuration','on'],['Other Configuration','on'],['Advertise DNS','sel:yes'],['DNS','fd00:88::1']],
   more:[{p:'2. Wyłącz wiersz all:',path:['IPv6','ND','tab:Interfaces','wiersz all','Disable']},
-   {p:'3. Wyłącz SLAAC:',path:['IPv6','ND','tab:Prefixes','+'],fields:[['Prefix','fd00:88::/64'],['Interface',L],['On-link','on'],['Autonomous','off']]}],
-  note:'Wiersz dla '+L+' już jest? Otwórz go dwuklikiem.',
+   {p:'3. Wyłącz SLAAC:',path:['IPv6','ND','tab:Prefixes','+'],fields:[['Prefix','fd00:88::/64'],['Interface','sel:'+L],['On-link','on'],['Autonomous','off']]}],
   help:{p:'Nadal jest prefiks z flagą D i Autonomous = yes? IPv6 › Addresses › fd00:88::1/64 › odznacz Advertise › Apply › zaznacz › OK. Potem w Windowsie wyłącz i włącz kartę sieciową.'},
-  why:'Wiersz all wysyła ogłoszenia też przez ether1, do całej klasy, i cudze komputery biorą Twój router za bramę. Prefiksu dynamicznego (flaga D) nie da się edytować, dlatego dodajesz własny. Bez tego Windows robi sobie drugi adres (SLAAC).'},
+  why:'Wiersz all wysyła ogłoszenia też przez ether1, do całej klasy, i cudze komputery biorą Twój router za bramę. Bez wyłączenia SLAAC Windows robi sobie drugi adres.'},
  {t:'DNS na routerze',path:['IP','DNS'],fields:[['Allow Remote Requests','on']],
   more:[{p:'Nazwa routera:',path:['IP','DNS','Static','+'],fields:[['Name','router.lan'],['Type','sel:AAAA'],['Address','fd00:88::1']]}],
   why:'Windows pyta router o adresy stron. Nazwa router.lan przyda się jako adres proxy, gdy Windows nie przyjmie adresu IPv6.'},
  {t:'Web proxy',path:['IP','Web Proxy','tab:General'],fields:[['Enabled','on'],['Port','8080']],
   note:'W zakładce Access nie dodawaj reguł deny.',
-  why:'Windows łączy się z routerem po IPv6, a router pobiera strony po IPv4. Proxy samo słucha na IPv4 i IPv6, więc Src. Address zostaw puste. Reguła deny blokuje też Windowsa (błąd „Forbidden”).'},
+  why:'Windows łączy się z routerem po IPv6, a router pobiera strony po IPv4. Reguła deny blokuje też Windowsa (błąd „Forbidden”).'},
  {t:'Zapora: 4 reguły',p:'Filter Rules › +. W każdej regule:',
-  fields:[['Chain','input'],['In. Interface','ether1'],['Action (zakładka Action)','sel:drop']],
+  fields:[['Chain','sel:input'],['In. Interface','sel:ether1'],['Action (zakładka Action)','sel:drop']],
   tp:'Różnią się tylko tym:',tbl:[['IP › Firewall','6 (tcp)','53,8080'],['IP › Firewall','17 (udp)','53'],['IPv6 › Firewall','6 (tcp)','53,8080'],['IPv6 › Firewall','17 (udp)','53']],head:['Menu','Protocol','Dst. Port'],
-  why:'W sieci szkolnej są routery całej klasy. Bez tych reguł ktoś może korzystać z Twojego proxy i DNS. Konfiguracja domyślna (jeśli jest) blokuje to już częściowo, ale te reguły działają zawsze.'},
- {t:'Windows 11',win:1,p:'1. Właściwości karty Ethernet: odznacz IPv4, IPv6 zostaw na automatycznie.',
-  more:[{p:'2. Wiersz poleceń: ipconfig /renew6, potem ipconfig /all. Ma być adres fd00:88::1xx i DNS fd00:88::1.'},
-   {p:'3. Ustawienia › Sieć i Internet › Serwer proxy › Ręczna konfiguracja:',fields:[['Użyj serwera proxy','on'],['Adres serwera proxy','[fd00:88::1]'],['Port','8080']]}],
+  why:'W sieci szkolnej są routery całej klasy. Bez tych reguł ktoś może korzystać z Twojego proxy i DNS.'},
+ {t:'Windows 11',win:1,p:'1. Wyłącz IPv4:',path:['Win+R','wpisz ncpa.cpl','Enter','Ethernet (prawy przycisk)','Właściwości'],fields:[['Protokół internetowy w wersji 4 (TCP/IPv4)','off'],['Protokół internetowy w wersji 6 (TCP/IPv6)','on']],
+  more:[{p:'Kliknij OK. 2. Pobierz adres:',path:['Win+R','wpisz cmd','Enter'],fields:[['1. polecenie, potem Enter','ipconfig /renew6'],['2. polecenie, potem Enter','ipconfig /all']]},{p:'Ma być: Adres IPv6 fd00:88::1xx i Serwery DNS fd00:88::1.'},
+   {p:'3. Proxy:',path:['Start','Ustawienia','Sieć i Internet','Serwer proxy','Ręczna konfiguracja serwera proxy: Konfiguruj'],fields:[['Użyj serwera proxy','sel:Włączone'],['Adres serwera proxy','[fd00:88::1]'],['Port','8080']]},{p:'Kliknij Zapisz.'}],
   note:'Nie przyjmuje adresu? Wpisz router.lan.',
-  why:'Ikona sieci w Windowsie może pokazywać „Brak internetu”, bo Windows sprawdza internet bez proxy. Przeglądarka i tak działa. Ping do stron przez proxy nie przechodzi, to normalne.'}
+  why:'Ikona sieci w Windowsie może pokazywać „Brak internetu”, bo Windows sprawdza internet bez proxy. Przeglądarka i tak działa.'}
   ]};
 }
 function mtVal(v,copy){
   if(v==='on') return '<span class="box y">zaznacz ☑</span>';
   if(v==='off') return '<span class="box n">odznacz ☐</span>';
   if(v.startsWith('sel:')) return '<span class="box s">wybierz '+mtE(v.slice(4))+'</span>';
-  return copy===0 ? mtE(v) : '<button class="cp" type="button" data-t="'+mtE(v)+'" title="Kliknij, aby skopiować">'+mtE(v)+'</button>';
+  return copy===0 ? mtE(v) : '<span class="box w">wpisz</span> <button class="cp" type="button" data-t="'+mtE(v)+'" title="Kliknij, aby skopiować">'+mtE(v)+'</button>';
 }
+const mtCp = v => '<button class="cp" type="button" data-t="'+mtE(v)+'" title="Kliknij, aby skopiować">'+mtE(v)+'</button>';
 const mtPath = p => p ? '<div class="mtpath">'+p.map(x=>x.startsWith('tab:')?'<span class="t">zakładka '+mtE(x.slice(4))+'</span>':'<span>'+mtE(x)+'</span>').join('<em>›</em>')+'</div>' : '';
-const mtFlds = f => f ? '<div class="tbl"><table><tbody>'+f.map(([a,b,c])=>'<tr><td class="f">'+mtE(a)+'</td><td>'+mtVal(b,c)+'</td></tr>').join('')+'</tbody></table></div>' : '';
+const mtFlds = f => f ? '<div class="tbl"><table><thead><tr><th>Pole w oknie</th><th>Co zrobić</th></tr></thead><tbody>'+f.map(([a,b,c])=>'<tr><td class="f">'+mtE(a)+'</td><td>'+mtVal(b,c)+'</td></tr>').join('')+'</tbody></table></div>' : '';
 const mtTbl = s => s.tbl ? (s.tp?'<p>'+mtE(s.tp)+'</p>':'')+'<div class="tbl"><table><thead><tr>'+s.head.map(h=>'<th>'+mtE(h)+'</th>').join('')+'</tr></thead><tbody>'+s.tbl.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i?'':' class="f"')+'>'+mtE(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>' : '';
 const mtBlock = b => (b.p?'<p>'+mtE(b.p)+'</p>':'')+mtPath(b.path)+mtFlds(b.fields);
-function mtMe(){
-  const d = mtData(mtN, mtBr);
-  return '<div class="tbl"><table><tbody>'+
-    '<tr><td class="f">Nazwa routera</td><td>'+mtVal(d.ID)+'</td></tr>'+
-    '<tr><td class="f">IPv6 na ether1</td><td>'+mtVal(d.W+'/64')+'</td></tr>'+
-    '<tr><td class="f">Interfejs LAN</td><td>'+mtVal(d.L)+'</td></tr>'+
-    '<tr><td class="f">Proxy dla Windowsa</td><td>'+mtVal('[fd00:88::1]:8080',0)+'</td></tr></tbody></table></div>';
-}
+const mtDet = (sum,html) => '<details class="mtwhy"><summary>'+sum+'</summary>'+html+'</details>';
 function mtScript(d){
-  const L = d.L, l = [
-    '{',
-    '/system identity set name='+d.ID];
-  if(L==='bridge') l.push('/interface bridge set [find] auto-mac=no admin-mac=[/interface ethernet get ether2 mac-address]');
-  l.push(
-    ':if ([:len [/ip dhcp-client find interface=ether1]]=0) do={ /ip dhcp-client add interface=ether1 }',
-    '/ipv6 address add address='+d.W+'/64 interface=ether1 advertise=no',
-    '/ipv6 route add dst-address=::/0 gateway=fd00:1::1',
-    '/ipv6 address add address=fd00:88::1/64 interface='+L+' advertise=yes',
-    '/ipv6 pool add name=pool6-lan prefix=fd00:88::100/120 prefix-length=128',
-    '/ipv6 dhcp-server option add name=dns6 code=23 value="\'fd00:88::1\'"',
-    '/ipv6 dhcp-server add name=dhcp6-lan interface='+L+' address-pool=pool6-lan lease-time=30m dhcp-option=dns6',
-    ':if ([:len [/ipv6 nd find interface='+L+']]>0) do={ /ipv6 nd set [find interface='+L+'] managed-address-configuration=yes other-configuration=yes advertise-dns=yes dns=fd00:88::1 } else={ /ipv6 nd add interface='+L+' managed-address-configuration=yes other-configuration=yes advertise-dns=yes dns=fd00:88::1 }',
-    ':do { /ipv6 nd set [find default=yes] disabled=yes } on-error={ :put "UWAGA: wylacz recznie wiersz all w IPv6 > ND (krok 8)" }',
-    ':do { /ipv6 nd prefix add prefix=fd00:88::/64 interface='+L+' on-link=yes autonomous=no } on-error={ :put "UWAGA: dodaj recznie prefiks w IPv6 > ND > Prefixes (krok 8)" }',
-    '/ip dns set allow-remote-requests=yes',
-    ':do { /ip dns static add name=router.lan type=AAAA address=fd00:88::1 } on-error={ :put "router.lan juz jest, pomijam" }',
-    '/ip proxy set enabled=yes port=8080',
-    '/ip firewall filter add chain=input protocol=tcp dst-port=53,8080 in-interface=ether1 action=drop',
-    '/ip firewall filter add chain=input protocol=udp dst-port=53 in-interface=ether1 action=drop',
-    '/ipv6 firewall filter add chain=input protocol=tcp dst-port=53,8080 in-interface=ether1 action=drop',
-    '/ipv6 firewall filter add chain=input protocol=udp dst-port=53 in-interface=ether1 action=drop',
-    ':put "Gotowe"',
-    '}');
-  return l.join('\n');
+  return ['{'].concat(...['s0','s2','s3','s4','s5','s6','s7','s8','s9','s10'].map(k=>d.C[k]), [':put "Gotowe"','}']).join('\n');
 }
-function mtScriptBox(d){
+const MT_DIAG = ['{',
+  ':put "===== DIAGNOZA ====="',
+  ':put ("Router: " . [/system identity get name])',
+  ':foreach i in={"ether1";"ether2"} do={ :do { :if ([:len [/interface find name=$i]]=0) do={ :put ("BLAD  nie ma " . $i . " -> strona: Cos nie dziala") } else={ :if ([/interface get [find name=$i] running]) do={ :put ("OK    " . $i . " dziala") } else={ :put ("BLAD  " . $i . " nie dziala -> VirtualBox: kabel podlaczony, wlasciwa karta") } } } on-error={} }',
+  ':do { :local c [/ip dhcp-client find interface=ether1]; :if ([:len $c]=0) do={ :put "BLAD  brak DHCP Client na ether1 -> krok 3" } else={ :put ("OK    DHCP Client ether1: " . [/ip dhcp-client get [:pick $c 0] status]) } } on-error={}',
+  ':do { :local a [/ip address find interface=ether1]; :if ([:len $a]>0) do={ :put ("OK    IPv4 ether1: " . [/ip address get [:pick $a 0] address]) } else={ :put "BLAD  ether1 nie ma IPv4 -> krok 3 i karta 1 w VirtualBox" } } on-error={}',
+  ':do { :local p [/ping 8.8.8.8 count=3]; :if ($p>0) do={ :put "OK    router ma internet" } else={ :put "BLAD  router nie ma internetu (ping 8.8.8.8)" } } on-error={ :put "BLAD  router nie ma internetu (ping 8.8.8.8)" }',
+  ':do { :resolve google.com; :put "OK    DNS routera dziala" } on-error={ :put "BLAD  router nie zna adresow stron -> krok 3: Use Peer DNS" }',
+  ':do { :local w [/ipv6 address find interface=ether1 dynamic=no]; :if ([:len $w]=1) do={ :put ("OK    IPv6 ether1: " . [/ipv6 address get [:pick $w 0] address]) } else={ :put ("BLAD  ether1 ma " . [:len $w] . " adresow IPv6 (ma byc 1) -> wklej skrypt jeszcze raz") } } on-error={}',
+  ':do { :if ([:len [/ipv6 address find address="fd00:88::1/64" interface=ether2]]>0) do={ :put "OK    fd00:88::1/64 na ether2" } else={ :put "BLAD  brak fd00:88::1/64 na ether2 -> krok 5" } } on-error={}',
+  ':do { :local v [/ipv6 dhcp-server find interface=ether2 disabled=no]; :if ([:len $v]=1) do={ :put "OK    serwer DHCPv6 na ether2" } else={ :put ("BLAD  serwerow DHCPv6 na ether2: " . [:len $v] . " (ma byc 1) -> krok 6") } } on-error={}',
+  ':do { :local b [/ipv6 dhcp-server binding find]; :if ([:len $b]>0) do={ :put ("OK    Windows dostal adres: " . [/ipv6 dhcp-server binding get [:pick $b 0] address]) } else={ :put "BLAD  Windows nie dostal adresu -> Windows w sieci intnet, potem ipconfig /renew6" } } on-error={ :put "?     sprawdz IPv6 > DHCP Server > Bindings" }',
+  ':do { :if ([:len [/ipv6 nd find interface=ether2 disabled=no managed-address-configuration=yes]]>0) do={ :put "OK    ND na ether2" } else={ :put "BLAD  ND na ether2 bez Managed -> krok 7" } } on-error={}',
+  ':do { :if ([:len [/ipv6 nd find default=yes disabled=no]]>0) do={ :put "UWAGA wiersz all w ND wlaczony -> krok 7" } else={ :put "OK    wiersz all wylaczony" } } on-error={}',
+  ':do { :if ([/ip dns get allow-remote-requests]) do={ :put "OK    DNS dla Windowsa" } else={ :put "BLAD  IP > DNS: Allow Remote Requests -> krok 8" } } on-error={}',
+  ':do { :if ([/ip proxy get enabled]) do={ :put "OK    proxy wlaczone" } else={ :put "BLAD  proxy wylaczone -> krok 9" } } on-error={}',
+  ':do { :if ([:len [/ip proxy access find action=deny]]>0) do={ :put "BLAD  Web Proxy > Access: usun regule deny" } } on-error={}',
+  ':do { :if (([:len [/ip firewall filter find action=drop in-interface=ether2]] + [:len [/ipv6 firewall filter find action=drop in-interface=ether2]])>0) do={ :put "BLAD  zapora blokuje ether2 -> In. Interface ma byc ether1 (krok 10)" } else={ :put "OK    zapora nie blokuje Windowsa" } } on-error={}',
+  ':put "===== popraw linie BLAD od gory ====="',
+  '}'].join('\n');
+const MT_WDIAG = ['ipconfig /all | findstr /i "IPv6 DNS"','ping -n 2 fd00:88::1','curl -g -s -o NUL -w "proxy: HTTP %{http_code}\\n" -x "http://[fd00:88::1]:8080" http://example.com','reg query "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings" | findstr /i "ProxyEnable ProxyServer"'].join('\n');
+function mtTodo(d){
   const sc = mtScript(d);
-  const chk = ['/system identity print','/ipv6 address print','/ipv6 dhcp-server print','/ipv6 nd print','/ipv6 nd prefix print','/ip proxy print'].join('\n');
-  const chg = ['/system identity set name='+d.ID,'/ipv6 address set [find interface=ether1 dynamic=no] address='+d.W+'/64'].join('\n');
-  return '<section class="mtstep" id="mt-skrypt" style="display:block"><h2>⚡ Szybko: kroki 3–11 jednym skryptem</h2>'+
-   '<p>Skrypt ma już Twój numer ('+mtE(d.ID)+') i interfejs LAN ('+mtE(d.L)+'). Najpierw zrób kroki 1 i 2, potem:</p>'+
-   '<ol class="mtsteps">'+
-   '<li><button class="cp mtbig" type="button" data-t="'+mtE(sc)+'">📋 Kopiuj skrypt</button></li>'+
-   '<li>W Winboxie, w menu po lewej, kliknij <span class="ui">New Terminal</span>.</li>'+
-   '<li>Kliknij w czarne okno terminala i wklej: <kbd>Ctrl</kbd>+<kbd>V</kbd> (albo prawy przycisk myszy › <span class="ui">Paste</span>).</li>'+
-   '<li>Naciśnij <kbd>Enter</kbd>. Na końcu ma się pokazać <code>Gotowe</code>.</li>'+
-   '<li>Zrób krok 12 (Windows).</li></ol>'+
-   '<div class="mtnote">Wklej tylko raz, na routerze bez tej konfiguracji. Drugie wklejenie zdubluje wpisy. Błąd zamiast „Gotowe”? Zrób kroki ręcznie poniżej.</div>'+
-   '<details class="mtwhy"><summary>Pokaż skrypt</summary><pre class="mtscr">'+mtE(sc)+'</pre></details>'+
-   '<h3 style="margin-top:16px;font-size:17px">✅ Sprawdź, czy zadziałało</h3>'+
-   '<p>Wklej do terminala i porównaj z tabelą:</p>'+
-   '<p><button class="cp mtbig" type="button" data-t="'+mtE(chk)+'">📋 Kopiuj sprawdzenie</button></p>'+
-   '<div class="tbl"><table><thead><tr><th>Polecenie</th><th>Ma być</th></tr></thead><tbody>'+
-   '<tr><td class="f">identity</td><td><code>name: '+mtE(d.ID)+'</code></td></tr>'+
-   '<tr><td class="f">ipv6 address</td><td><code>'+mtE(d.W)+'/64</code> na ether1 i <code>fd00:88::1/64</code> na '+mtE(d.L)+'</td></tr>'+
-   '<tr><td class="f">dhcp-server</td><td><code>dhcp6-lan</code> na '+mtE(d.L)+', pool6-lan</td></tr>'+
-   '<tr><td class="f">nd</td><td>wiersz '+mtE(d.L)+' z managed i other = yes, wiersz all z flagą X</td></tr>'+
-   '<tr><td class="f">nd prefix</td><td><code>fd00:88::/64</code>, autonomous = no</td></tr>'+
-   '<tr><td class="f">proxy</td><td><code>enabled: yes</code>, <code>port: 8080</code></td></tr></tbody></table></div>'+
-   '<h3 style="margin-top:16px;font-size:17px">🔁 Zmiana stanowiska</h3>'+
-   '<p>Wpisz nowy numer na górze strony, skopiuj i wklej do terminala. W Windowsie nic nie zmieniasz: adres routera w LAN i proxy są takie same na każdym stanowisku.</p>'+
-   '<p><button class="cp mtbig" type="button" data-t="'+mtE(chg)+'">📋 Kopiuj zmianę na '+mtE(d.ID)+'</button></p>'+
-   '<pre class="mtscr">'+mtE(chg)+'</pre>'+
-   '<p class="mtok">Inny komputer? W VirtualBoxie w Karcie 1 wybierz kartę sieciową tego komputera.</p></section>';
+  const btn = (t,label) => '<button class="cp mtbig" type="button" data-t="'+mtE(t)+'">'+label+'</button>';
+  return '<section class="mtstep" id="mt-todo" style="display:block"><h2>Co robisz, po kolei</h2>'+
+   '<p class="mtok" style="margin-top:0">Najpierw VirtualBox ustawiony jak w kroku 1 poniżej.</p>'+
+   '<h3 class="mth">W MikroTiku</h3><ol class="mtsteps">'+
+   '<li><span class="ui">Winbox</span> › <span class="ui">Neighbors</span> › <span class="ui">Refresh</span> › kliknij <b>MAC</b> swojego routera (MAC karty 1 z VirtualBoxa) › login <code>admin</code>, hasło puste › <span class="ui">Connect</span> › ustaw nowe hasło.'+
+     mtDet('Nie łączy?','<p>W oknie maszyny w VirtualBoxie zaloguj się jako admin i wpisz:</p><p>'+mtVal('/tool mac-server mac-winbox set allowed-interface-list=all')+'</p>')+'</li>'+
+   '<li>'+btn(sc,'📋 Kopiuj skrypt')+'</li>'+
+   '<li><span class="ui">Winbox</span> › <span class="ui">New Terminal</span> › <kbd>Ctrl</kbd>+<kbd>V</kbd> › <kbd>Enter</kbd>. Ma się pokazać <code>Gotowe</code>. Wklejenie drugi raz niczego nie psuje.</li>'+
+   '<li>Pojawiło się <code>UWAGA: …</code>? Zrób ręcznie to, co pisze (<button type="button" class="mtlink" data-mts="mt-s7">krok 7</button>). <code>BLAD: nie ma ether1…</code>? Zobacz <button type="button" class="mtlink" data-mts="mt-s99">Coś nie działa?</button></li>'+
+   '<li>'+btn(MT_DIAG,'🩺 Kopiuj diagnozę')+' › wklej do terminala › <kbd>Enter</kbd>. Wszystkie linie mają mieć <code>OK</code>. Linia <code>BLAD</code> mówi, co poprawić.</li></ol>'+
+   '<h3 class="mth">W Windows 11</h3><ol class="mtsteps">'+
+   '<li><kbd>Win</kbd>+<kbd>R</kbd> › wpisz <code>ncpa.cpl</code> › <kbd>Enter</kbd> › prawy przycisk na <span class="ui">Ethernet</span> › <span class="ui">Właściwości</span> › odznacz <b>Protokół internetowy w wersji 4</b> › <span class="ui">OK</span>.</li>'+
+   '<li><kbd>Win</kbd>+<kbd>R</kbd> › wpisz <code>cmd</code> › <kbd>Enter</kbd> › '+mtVal('ipconfig /renew6')+' › <kbd>Enter</kbd>.</li>'+
+   '<li><span class="ui">Start</span> › <span class="ui">Ustawienia</span> › <span class="ui">Sieć i Internet</span> › <span class="ui">Serwer proxy</span> › przy „Ręczna konfiguracja serwera proxy” <span class="ui">Konfiguruj</span> › włącz <b>Użyj serwera proxy</b> › adres '+mtVal('[fd00:88::1]')+' port '+mtVal('8080')+' › <span class="ui">Zapisz</span>.</li></ol>'+
+   '<h3 class="mth">Windows nie ma internetu?</h3>'+
+   '<p><kbd>Win</kbd>+<kbd>R</kbd> › <code>cmd</code> › <kbd>Enter</kbd> › '+btn(MT_WDIAG,'🩺 Kopiuj diagnozę Windows')+' › wklej › <kbd>Enter</kbd>.</p>'+
+   '<div class="tbl"><table><thead><tr><th>Wynik</th><th>Co to znaczy</th></tr></thead><tbody>'+
+   '<tr><td class="f">ping: brak odpowiedzi</td><td>Windows nie widzi routera: VirtualBox (sieć intnet u obu) albo diagnoza routera.</td></tr>'+
+   '<tr><td class="f">proxy: HTTP 000</td><td>Router nie pobiera stron: zrób diagnozę routera.</td></tr>'+
+   '<tr><td class="f">proxy: HTTP 403</td><td>Reguła deny w IP › Web Proxy › Access: usuń.</td></tr>'+
+   '<tr><td class="f">proxy: HTTP 200 albo 30x</td><td>Router działa. Popraw proxy w Windows: ProxyEnable ma być 0x1, ProxyServer <code>[fd00:88::1]:8080</code>.</td></tr></tbody></table></div>'+
+   '<h3 class="mth">Zmiana stanowiska</h3>'+
+   '<p>Wpisz nowy numer na górze › '+btn(sc,'📋 Kopiuj skrypt')+' › wklej jeszcze raz. Windows bez zmian.</p>'+
+   mtDet('Pokaż skrypt','<pre class="mtscr">'+mtE(sc)+'</pre>')+'</section>';
+}
+function mtMe(){
+  const d = mtData(mtN);
+  return '<div class="tbl"><table><tbody>'+
+    '<tr><td class="f">Nazwa routera</td><td>'+mtCp(d.ID)+'</td></tr>'+
+    '<tr><td class="f">IPv6 na ether1</td><td>'+mtCp(d.W+'/64')+'</td></tr>'+
+    '<tr><td class="f">LAN (Windows)</td><td>ether2 · router <code>fd00:88::1</code> · proxy <code>[fd00:88::1]:8080</code></td></tr></tbody></table></div>';
 }
 function mtBody(){
-  const d = mtData(mtN, mtBr);
-  const det = (sum,html) => '<details class="mtwhy"><summary>'+sum+'</summary>'+html+'</details>';
-  const steps = d.steps.map((s,i)=>s.skip ? '<section class="mtstep" id="mt-s'+(i+1)+'" style="opacity:.6"><div class="mtnum">'+(i+1)+'</div><div><h2>'+mtE(s.t)+'</h2><p>'+mtE(s.skip)+'</p></div></section>' :
-    '<section class="mtstep" id="mt-s'+(i+1)+'"><div class="mtnum">'+(i+1)+'</div><div><h2>'+mtE(s.t)+'</h2>'+mtBlock(s)+mtTbl(s)+(s.more||[]).map(mtBlock).join('')+
+  const d = mtData(mtN);
+  const steps = d.steps.map((s,i)=>'<section class="mtstep" id="mt-s'+(i+1)+'"><div class="mtnum">'+(i+1)+'</div><div><h2>'+mtE(s.t)+'</h2>'+mtBlock(s)+mtTbl(s)+(s.more||[]).map(mtBlock).join('')+
     (s.note?'<div class="mtnote">'+mtE(s.note)+'</div>':'')+
     ((s.path||s.fields||(s.more||[]).some(b=>b.path))&&!s.win?'<p class="mtok">Na koniec w każdym oknie: OK.</p>':'')+
-    (s.help?det('🛠 Nie działa?',mtBlock(s.help)+(s.help.after?'<p>'+mtE(s.help.after)+'</p>':'')):'')+
-    (s.why?det('Dlaczego?','<p>'+mtE(s.why)+'</p>'):'')+'</div></section>').join('');
-  const check = '<section class="mtstep" id="mt-s13" style="display:block"><h2>Coś nie działa?</h2><div class="mtcards">'+[
+    (d.C['s'+(i+1)]?mtDet('⌨ Zamiast klikania: komenda','<p>Winbox › <b>New Terminal</b> › wklej › Enter.</p><p><button class="cp mtbig" type="button" data-t="'+mtE(d.C['s'+(i+1)].join('\n'))+'">📋 Kopiuj komendę</button></p><pre class="mtscr">'+mtE(d.C['s'+(i+1)].join('\n'))+'</pre>'):'')+
+    (s.help?mtDet('🛠 Nie działa?',mtBlock(s.help)+(s.help.after?'<p>'+mtE(s.help.after)+'</p>':'')):'')+
+    (s.why?mtDet('Dlaczego?','<p>'+mtE(s.why)+'</p>'):'')+'</div></section>').join('');
+  const check = '<section class="mtstep" id="mt-s99" style="display:block"><h2>Coś nie działa?</h2><div class="mtcards">'+[
     ['Nie mogę się zalogować','Klikasz MAC karty 1, nie IP? Krok 2 › „Nie działa?”.'],
-    ['Windows nie ma adresu','<b>IPv6 › DHCP Server › Bindings</b>: pusto? Sprawdź kroki 7 i 8.'],
-    ['Adres jest, nic nie działa','Krok 3 (MAC mostka) i tryb nasłuchiwania z kroku 1. Czy Windows i karta 2 MikroTika są w tej samej sieci intnet?'],
-    ['Dwa adresy fd00:88::…','Krok 8, punkt 3 i „Nie działa?”.'],
+    ['BLAD: ether1 nie ma IPv4','Krok 3: IP › DHCP Client › + › ether1. W VirtualBox Karta 1 = mostkowana, karta z kablem.'],
+    ['BLAD: nie ma ether1 albo ether2','Zwykle po kopii maszyny. W terminalu: '+mtCp('/system reset-configuration no-defaults=yes skip-backup=yes')+' Router się zrestartuje czysty (hasło puste). Potem wklej skrypt.'],
+    ['Maszyna skopiowana od kogoś','Przy wyłączonej maszynie: Ustawienia › Sieć › Karta 1 i Karta 2 › Zaawansowane › 🔄 przy Adres MAC.'],
+    ['Masz adres fd00:1::2','To stary poradnik. Wklej skrypt: sam go poprawi.'],
+    ['Windows nie ma adresu','<b>IPv6 › DHCP Server › Bindings</b>: pusto? Sprawdź kroki 6 i 7. Windows i karta 2 MikroTika muszą być w tej samej sieci intnet.'],
+    ['Dwa adresy fd00:88::…','Krok 7, punkt 3 i „Nie działa?”.'],
     ['„Forbidden / access denied”','Usuń regułę deny w <b>IP › Web Proxy › Access</b>.'],
-    ['Strony bardzo wolno','Wyłącz trasę IPv6 z kroku 5.'],
+    ['Strony bardzo wolno','Wyłącz trasę IPv6 z kroku 4.'],
     ['IPv6 na ether1 raz działa, raz nie','Ktoś ma ten sam numer stanowiska.'],
-    ['Brama IPv6 cudzego routera','Ktoś nie wyłączył wiersza all (krok 8).'],
+    ['Brama IPv6 cudzego routera','Ktoś nie wyłączył wiersza all (krok 7).'],
     ['„Brak internetu” na ikonie, ping nie działa','To normalne przy proxy. Sprawdzaj przeglądarką.']
   ].map(([h,p])=>'<div><h3>'+h+'</h3><p>'+p+'</p></div>').join('')+'</div></section>';
-  return mtScriptBox(d)+'<div class="mttoc">'+d.steps.map((s,i)=>'<button type="button" data-mts="mt-s'+(i+1)+'">'+(i+1)+'</button>').join('')+'<button type="button" data-mts="mt-s13">Nie działa?</button></div>'+steps+check;
+  return mtTodo(d)+'<h2 class="mth" style="font-size:20px;margin-top:8px">Ręcznie, krok po kroku (gdy skrypt nie zadziała)</h2>'+
+    '<div class="mttoc">'+d.steps.map((s,i)=>'<button type="button" data-mts="mt-s'+(i+1)+'">'+(i+1)+'</button>').join('')+'<button type="button" data-mts="mt-s99">Nie działa?</button></div>'+steps+check;
 }
 function mikrotikPage(){
   return '<div class="wrap mtk">'+
@@ -3536,13 +3548,9 @@ function mikrotikPage(){
    '<section class="mtme">'+
    '<label>Twój numer stanowiska <input id="mtN" type="number" min="1" max="99" inputmode="numeric" value="'+(mtN||'')+'" placeholder="np. 7"></label>'+
    '<p id="mtWarn" class="mtwarn"'+(mtN?' hidden':'')+'>Wpisz numer, żeby Twoje adresy nie kłóciły się z innymi.</p>'+
-   '<p style="margin-top:10px"><b>Winbox › Bridge: jest coś na liście?</b></p>'+
-   '<label style="font-weight:500"><input type="radio" name="mtBr" value="1"'+(mtBr?' checked':'')+' style="width:auto;font-size:inherit"> Tak, jest bridge</label>'+
-   '<label style="font-weight:500"><input type="radio" name="mtBr" value="0"'+(mtBr?'':' checked')+' style="width:auto;font-size:inherit"> Nie, pusto</label>'+
    '<div id="mtMe">'+mtMe()+'</div></section>'+
    '<div id="mtBody" style="display:flex;flex-direction:column;gap:22px">'+mtBody()+'</div></div>';
 }
-function mtSetBr(v){ mtBr = !!v; save('ka-mt-br', mtBr); mtSetN(mtN||''); }
 function mtSetN(v){
   const n = Math.floor(+v); mtN = n>=1 && n<=99 ? n : 0; save('ka-mt-n', mtN);
   const w = $('#mtWarn'); if(w) w.hidden = !!mtN;
@@ -3606,7 +3614,6 @@ $('#main').addEventListener('click',e=>{
 });
 $('#main').addEventListener('input',e=>{ if(e.target.id==='mtN'){ mtSetN(e.target.value); return; } if(e.target.id==='fq') $('#fixList').innerHTML = fixList(e.target.value); if(e.target.id==='gq') $('#gpoList').innerHTML = gpoList(e.target.value); });
 $('#main').addEventListener('change',e=>{
-  if(e.target.name==='mtBr'){ mtSetBr(e.target.value==='1'); return; }
   if(e.target.id==='myOn'){ MY.on=e.target.checked; save('ka-my',MY); return; }
   if(e.target.dataset?.my){ MY[e.target.dataset.my]=e.target.value.trim(); save('ka-my',MY); return; }
   const k = e.target.dataset?.k; if(!k) return;
